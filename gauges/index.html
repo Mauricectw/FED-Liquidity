@@ -235,7 +235,7 @@ body{margin:0}
   </section>
 
   <footer class="foot">
-    <p><b>更新方式：</b>GitHub Actions 在美股交易日每小時抓一次報價（另在收盤後與亞洲早盤各一次），寫入 data.json；這頁每次開啟都讀取最新一份，開著時每 10 分鐘自動重讀。報價來自 Yahoo Finance（VIX、原油、10Y 抓不到時改用 FRED），期貨與盤中價可能有延遲。</p>
+    <p><b>更新方式：</b>GitHub Actions 在美股交易日排定每小時抓一次報價，但 GitHub 常延後或略過排程，實際大約一天 3 次，請看最上方的更新時間；這頁每次開啟都讀取最新一份，開著時每 10 分鐘自動重讀。報價來自 Yahoo Finance（VIX、原油、10Y 抓不到時改用 FRED），期貨與盤中價可能有延遲。</p>
     <p><b>門檻說明：</b>以近一個月變化為主、絕對水位為輔。VIX 看水位（&lt;18 綠、18–25 黃、&gt;25 紅）；DXY 看月變化（&lt;−1% 綠、±1% 黃、&gt;+1% 紅）；原油依上漲原因判讀，需求推升在 +15% 內為綠，供給推升超過 +5% 為黃、超過 +15% 為紅，月跌超過 15% 視為需求疑慮亦為紅；黃金月漲 &lt;2% 綠、2–5% 黃、&gt;5% 紅（避險升溫）；10Y 月升幅 &lt;10bp 綠、10–30bp 黃、&gt;30bp 或水位 &gt;5.25% 紅。門檻是自訂的經驗值，不是公認標準。</p>
     <p>本頁僅為市場觀察框架的整理，不構成任何投資建議。</p>
   </footer>
@@ -344,14 +344,42 @@ const known = (...ids)=> ids.every(id=>has(DATA?.series[id]?.chg_1m));
 const C = (id,u)=>{ const s=DATA.series[id]; return s? chgText(s.chg_1m,u):"—"; };
 const NA = {s:"na", t:"這項數據還在累積，下次自動更新後就會判讀。"};
 
+const isFear = ()=> DATA.series.vix.val>20 || up("vix",15);
+
+// 只給傳導地圖用的單線判讀：一條線一個結論，不和上面的清單共用
+const beChg = ()=> DATA.series.y10.chg_1m - DATA.series.real10.chg_1m;
+const beTxt = ()=> `推算通膨預期 ${sgn(beChg())}${Math.round(beChg())}bp`;
+const EDGE_RULES = {
+  "e-oil-infl"(){
+    if(!known("oil","y10","real10")) return NA;
+    const b=beChg(), d=`原油近一月 ${C("oil","%")}、${beTxt()}。`, o=up("oil",TH.oil)?1:dn("oil",TH.oil)?-1:0, i=b>TH.bp?1:b<-TH.bp?-1:0;
+    if(!o||!i) return {s:"none",t:d+(o?"油價有動，但通膨預期的變化未達 10bp。":"油價沒有明顯變化。")};
+    return o===i?{s:"hit",t:d+"符合：通膨預期跟著油價同方向走。"}:{s:"exc",t:d+"例外：通膨預期和油價反方向。"}; },
+  "e-infl-y2"(){
+    if(!known("y2","y10","real10")) return NA;
+    const b=beChg(), d=`${beTxt()}、2Y 近一月 ${C("y2","bp")}。`, i=b>TH.bp?1:b<-TH.bp?-1:0, y=up("y2",TH.bp)?1:dn("y2",TH.bp)?-1:0;
+    if(!i||!y) return {s:"none",t:d+(i?"通膨預期有動，但短端沒有明顯反應。":"通膨預期的變化未達 10bp。")};
+    return i===y?{s:"hit",t:d+"符合：短端跟著通膨預期同方向走。"}:{s:"exc",t:d+"例外：短端和通膨預期反方向。"}; },
+  "e-risk-dxy"(){ return riskEdge("dxy",TH.pct,"美元"); },
+  "e-risk-gold"(){ return riskEdge("gold",TH.gold,"黃金"); },
+};
+function riskEdge(id,th,name){
+  if(!known("vix",id)) return NA;
+  const d=`VIX ${fmt(DATA.series.vix.val,1)}（近一月 ${C("vix","%")}）、${name} ${C(id,"%")}。`;
+  if(!isFear()) return {s:"none",t:d+"情緒平穩，沒有避險潮。"};
+  return up(id,th)?{s:"hit",t:d+`符合：情緒緊張，${name}得到避險買盤。`}:{s:"exc",t:d+`例外：情緒緊張，但資金沒有流向${name}。`};
+}
+
 const RULES = [
   {id:"r-dxy-gold", title:"美元↑ → 黃金↓", note:"dxy-gold", f(){
     if(!known("dxy","gold")) return NA;
     const d=`美元近一月 ${C("dxy","%")}、黃金 ${C("gold","%")}。`;
-    if(up("dxy",TH.pct)&&dn("gold",TH.gold)) return {s:"hit",t:d+"符合：強美元加上高利率的機會成本，壓住了金價。"};
+    if(up("dxy",TH.pct)&&dn("gold",TH.gold)) return {s:"hit",t:d+"符合：以美元計價的黃金受到強美元壓制。"};
     if(up("dxy",TH.pct)&&up("gold",TH.gold)) return {s:"exc",t:d+"例外：兩者同漲，代表避險或通膨疑慮蓋過了美元的壓力。"};
     if(dn("dxy",TH.pct)&&up("gold",TH.gold)) return {s:"hit",t:d+"反向也符合：美元轉弱，黃金得到支撐。"};
-    return {s:"none",t:d+"兩者都沒有明顯的方向。"};}},
+    if(dn("dxy",TH.pct)&&dn("gold",TH.gold)) return {s:"exc",t:d+"例外：美元轉弱但黃金也跌，通常是實質利率上升或避險需求消退。"};
+    if(up("dxy",TH.pct)||dn("dxy",TH.pct)) return {s:"none",t:d+"美元有動，但黃金沒有明顯反應。"};
+    return {s:"none",t:d+"美元沒有明顯的方向。"};}},
   {id:"r-dxy-oil", title:"美元↑ → 原油↓（供給型例外）", note:"dxy-oil", f(){
     if(!known("dxy","oil")) return NA;
     const d=`美元近一月 ${C("dxy","%")}、原油 ${C("oil","%")}。`;
@@ -364,19 +392,25 @@ const RULES = [
     if(up("y2",TH.bp)&&up("dxy",TH.pct)) return {s:"hit",t:d+"符合：市場押注 Fed 偏鷹，利差擴大，資金回流美元。"};
     if(up("y2",TH.bp)&&dn("dxy",TH.pct)) return {s:"exc",t:d+"例外：短端上升但美元轉弱，可能是其他國家升息更快，或市場擔心美國本身。"};
     if(dn("y2",TH.bp)&&dn("dxy",TH.pct)) return {s:"hit",t:d+"反向也符合：降息預期升溫，美元轉弱。"};
+    if(dn("y2",TH.bp)&&up("dxy",TH.pct)) return {s:"exc",t:d+"例外：短端下跌但美元走強，推升美元的不是美國利率，比較可能是避險需求，或其他國家更弱。"};
+    if(up("y2",TH.bp)||dn("y2",TH.bp)) return {s:"none",t:d+"短端有動，但美元沒有明顯反應。"};
     return {s:"none",t:d+"短端沒有明顯變化。"};}},
   {id:"r-oil-y2", title:"油價↑ → 通膨預期↑ → Fed 偏鷹 → 2Y↑", note:"oil-y2", f(){
     if(!known("oil","y2")) return NA;
     const d=`原油近一月 ${C("oil","%")}、2Y ${C("y2","bp")}。`;
     if(up("oil",TH.oil)&&up("y2",TH.bp)) return {s:"hit",t:d+"符合：油價推升通膨預期，市場提高升息機率，短端先動。"};
     if(up("oil",TH.oil)&&!up("y2",TH.bp)) return {s:"exc",t:d+"油價漲但短端沒跟：市場認為這波油價是暫時的，或 Fed 不會為此動作。"};
-    return {s:"none",t:d+"油價沒有明顯上漲。"};}},
+    if(dn("oil",TH.oil)&&dn("y2",TH.bp)) return {s:"hit",t:d+"反向也符合：油價回落，通膨壓力減輕，市場降低升息預期，短端跟著下滑。"};
+    if(dn("oil",TH.oil)&&up("y2",TH.bp)) return {s:"exc",t:d+"例外：油價回落但短端上升，市場擔心的是油價以外的通膨或 Fed 立場。"};
+    if(dn("oil",TH.oil)) return {s:"none",t:d+"油價回落，但短端沒有明顯反應。"};
+    return {s:"none",t:d+"油價沒有明顯變化。"};}},
   {id:"r-term", title:"期限溢酬↑ → 長端漲得比短端多", note:"term-premium", f(){
     if(!known("y10","y2")) return NA;
     const gap = DATA.series.y10.chg_1m - DATA.series.y2.chg_1m;
     const d=`10Y 近一月 ${C("y10","bp")}、2Y ${C("y2","bp")}。`;
     if(up("y10",TH.bp)&&gap>5) return {s:"hit",t:d+`長端比短端多漲 ${Math.round(gap)}bp（熊市陡峭化）：推升長端的不是 Fed，而是期限溢酬，例如發債量、赤字或通膨不確定性。`};
     if(up("y2",TH.bp)&&gap<-5) return {s:"hit",t:d+`短端漲得比長端多（平坦化）：這波是 Fed 預期在推，而不是期限溢酬。`};
+    if(Math.abs(gap)>5) return {s:"none",t:d+`兩者差 ${Math.round(Math.abs(gap))}bp，但不是由長端上漲造成，看不出期限溢酬在推升。`};
     return {s:"none",t:d+"長短端大致同步。"};}},
   {id:"r-real", title:"殖利率上升是哪一種？（名目 = 實質 + 通膨預期）", note:"real-rate", f(){
     if(!known("y10","real10")) return NA;
@@ -384,19 +418,23 @@ const RULES = [
     const d=`10Y 名目 ${C("y10","bp")}、實質（TIPS）${C("real10","bp")}，推算通膨預期 ${sgn(be)}${Math.round(be)}bp。`;
     if(n>TH.bp && r>=be) return {s:"hit",t:d+"偏向劇本 B（實質緊縮型）：上漲主要來自實質利率，對黃金最不利。"};
     if(n>TH.bp) return {s:"hit",t:d+"劇本 A（通膨型）：上漲主要來自通膨預期，實質利率漲得少，黃金不一定跌。"};
-    return {s:"none",t:d+"名目殖利率沒有明顯上升。"};}},
+    if(n<-TH.bp) return {s:"none",t:d+`名目殖利率在下降，降幅主要來自${r<=be?"實質利率":"通膨預期"}，這條規則只判斷上升的情況。`};
+    return {s:"none",t:d+"名目殖利率沒有明顯變化。"};}},
   {id:"r-real-gold", title:"實質利率↑ → 黃金↓", note:"real-gold", f(){
     if(!known("real10","gold")) return NA;
     const d=`TIPS 實質利率近一月 ${C("real10","bp")}、黃金 ${C("gold","%")}。`;
     if(up("real10",TH.bp)&&dn("gold",TH.gold)) return {s:"hit",t:d+"符合：持有黃金的機會成本上升。"};
     if(up("real10",TH.bp)&&up("gold",TH.gold)) return {s:"exc",t:d+"例外：實質利率上升黃金卻漲，通常是避險或央行買盤在支撐。"};
     if(dn("real10",TH.bp)&&up("gold",TH.gold)) return {s:"hit",t:d+"反向也符合：實質回報變差，黃金容易走強。"};
+    if(dn("real10",TH.bp)&&dn("gold",TH.gold)) return {s:"exc",t:d+"例外：實質利率下降黃金卻跌，代表有其他力量蓋過它，常見的是美元走強。"};
+    if(up("real10",TH.bp)||dn("real10",TH.bp)) return {s:"none",t:d+"實質利率有動，但黃金沒有明顯反應。"};
     return {s:"none",t:d+"實質利率沒有明顯變化。"};}},
   {id:"r-risk", title:"風險偏好下降 → 美元↑、黃金↑、股市↓", note:"risk-dxy", f(){
     if(!known("vix","spx")) return NA;
     const v=DATA.series.vix, d=`VIX ${fmt(v.val,1)}（近一月 ${C("vix","%")}）、S&P 500 ${C("spx","%")}。`;
-    const fear = v.val>20 || up("vix",15);
-    if(fear && dn("spx",2) && (up("gold",TH.gold)||up("dxy",TH.pct))) return {s:"hit",t:d+"符合：恐慌升溫，資金撤出股市、往美元或黃金避險。"};
+    const fear = isFear();
+    const gd=up("gold",TH.gold), ud=up("dxy",TH.pct);
+    if(fear && dn("spx",2) && (gd||ud)) return {s:"hit",t:d+`符合：${up("vix",15)?"恐慌升溫":"情緒仍然緊張"}，股市下跌，避險資金流向${gd&&ud?"美元與黃金":ud?"美元，但沒有流向黃金":"黃金，但沒有流向美元"}。`};
     if(fear) return {s:"exc",t:d+"情緒緊張，但資金還沒有明顯往避險資產移動。"};
     return {s:"none",t:d+"情緒平穩，沒有避險潮。"};}},
 ];
@@ -424,16 +462,16 @@ const NODES = {
 };
 // d：SVG 路徑；lx/ly/la：標籤位置與對齊
 const EDGES = [
-  {f:"oil", to:"infl", lb:"推升物價",  rule:"r-oil-y2",    note:"oil-cpi",   d:"M150 100L236 100", lx:195, ly:92, la:"middle"},
-  {f:"infl",to:"y2",   lb:"Fed 偏鷹",  rule:"r-oil-y2",    note:"oil-y2",    d:"M360 100L446 100", lx:405, ly:92, la:"middle"},
+  {f:"oil", to:"infl", lb:"推升物價",  rule:"e-oil-infl",   note:"oil-cpi",   d:"M150 100L236 100", lx:195, ly:92, la:"middle"},
+  {f:"infl",to:"y2",   lb:"Fed 偏鷹",  rule:"e-infl-y2",    note:"oil-y2",    d:"M360 100L446 100", lx:405, ly:92, la:"middle"},
   {f:"y2",  to:"dxy",  lb:"利差擴大",  rule:"r-y2-dxy",    note:"y2-dxy",    d:"M570 100L656 100", lx:615, ly:92, la:"middle"},
   {f:"infl",to:"y10",  lb:"期限溢酬",  rule:"r-term",      note:"oil-y10",   d:"M300 123L300 203", lx:308, ly:168, la:"start"},
   {f:"y10", to:"real", lb:"扣掉通膨預期", rule:"r-real",   note:"real-rate", d:"M300 253L300 333", lx:308, ly:298, la:"start"},
   {f:"real",to:"gold", lb:"機會成本",  rule:"r-real-gold", note:"real-gold", d:"M360 360L656 360", lx:508, ly:352, la:"middle"},
   {f:"dxy", to:"gold", lb:"計價壓制",  rule:"r-dxy-gold",  note:"dxy-gold",  d:"M720 123L720 333", lx:728, ly:232, la:"start"},
   {f:"dxy", to:"oil",  lb:"計價壓制（供給型例外）", rule:"r-dxy-oil", note:"dxy-oil", d:"M720 77C720 18 90 18 90 73", lx:405, ly:30, la:"middle"},
-  {f:"risk",to:"dxy",  lb:"回收美元",  rule:"r-risk",      note:"risk-dxy",  d:"M560 207L690 124", lx:640, ly:176, la:"start"},
-  {f:"risk",to:"gold", lb:"避險買盤",  rule:"r-risk",      note:"risk-gold", d:"M560 253L690 336", lx:640, ly:290, la:"start"},
+  {f:"risk",to:"dxy",  lb:"回收美元",  rule:"e-risk-dxy",      note:"risk-dxy",  d:"M560 207L690 124", lx:640, ly:176, la:"start"},
+  {f:"risk",to:"gold", lb:"避險買盤",  rule:"e-risk-gold",      note:"risk-gold", d:"M560 253L690 336", lx:640, ly:290, la:"start"},
 ];
 const ST = {hit:["應驗","g"], exc:["例外","y"], none:["不明顯",""], na:["累積中",""]};
 let selEdge = 0, ruleRes = {};
@@ -480,6 +518,7 @@ function drawMap(){
 
 function renderLearn(){
   RULES.forEach(r=>{ ruleRes[r.id]=r.f(); });
+  Object.entries(EDGE_RULES).forEach(([k,f])=>{ ruleRes[k]=f(); });
   document.getElementById("rules").innerHTML = RULES.map(r=>{
     const x=ruleRes[r.id], [lab,cls]=ST[x.s];
     return `<li class="rl ${cls}"><span class="pill ${cls}">${lab}</span><div><b>${r.title}</b><p>${x.t} <a href="notes.html#${r.note}">筆記</a></p></div></li>`;}).join("");
@@ -563,8 +602,14 @@ function render(){
   document.getElementById("needle").style.left = (50 + total*10) + "%";
 
   const mood = sc("vix")+sc("gold"), macro = sc("dxy")+sc("y10")+sc("oil");
-  document.getElementById("g-mood").textContent = mood>0?"平靜，沒有避險潮": mood<0?"恐慌升溫，資金往避險走":"情緒分歧";
-  document.getElementById("g-macro").textContent = macro<0?"收緊中：美元、利率或油價構成壓力": macro>0?"放鬆中：資金成本下降":"中性";
+  const V=res.vix?.c, Au=res.gold?.c, calm = V==="g" && Au==="g";
+  document.getElementById("g-mood").textContent = !V||!Au ? "資料不足"
+    : V==="g" ? (Au==="g"?"平靜，沒有避險潮":"VIX 平靜，但黃金有買盤")
+    : (V==="r"?"恐慌":"偏緊張")+(Au==="g"?"，但資金沒有往黃金避險":"，資金也在往黃金避險");
+  const part = c => [["dxy","美元"],["y10","殖利率"],["oil","油價"]].filter(([id])=>res[id]?.c===c).map(x=>x[1]).join("、");
+  const tight=part("r"), loose=part("g");
+  document.getElementById("g-macro").textContent = tight&&loose ? `互相拉扯：${tight}偏緊，${loose}偏鬆`
+    : tight ? `收緊中：${tight}構成壓力` : loose ? `放鬆中：${loose}沒有壓力` : "中性";
 
   let title, body, adv;
   if (nR>=4 || total<=-3){
@@ -575,7 +620,7 @@ function render(){
     title="順風同步：環境有利風險資產";
     body=`${nG} 盞綠燈同向。資金、情緒與成本都在幫忙，趨勢較容易延續。`;
     adv=["可以順勢持有，但用停損或部位上限控制回撤。","VIX 低檔時保險便宜，可考慮順手買些保護。","持續追蹤殖利率與美元，它們通常是第一個轉向的。"];
-  } else if (mood>0 && macro<0){
+  } else if (calm && macro<0){
     title="訊號分歧：情緒平靜，但資金與利率在收緊";
     body="VIX 低、黃金沒有上漲，市場並不害怕；但美元、殖利率或油價正在形成壓力。五個儀表沒有同步，這不是做方向的好時機。";
     adv=[
@@ -598,7 +643,7 @@ function render(){
   const up = new Date(DATA.updated);
   const tw = up.toLocaleString("zh-TW",{timeZone:"Asia/Taipei",hour12:false,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"});
   const ageH = (Date.now()-up.getTime())/36e5;
-  document.getElementById("asof").textContent = `報價更新於 ${tw}（台北時間）`;
+  document.getElementById("asof").textContent = `報價更新於 ${tw}（台北時間，${ageH<1?"不到 1 小時前":Math.floor(ageH)+" 小時前"}）`;
   const spx = S.spx;
   if (spx){
     document.getElementById("v-spx").textContent = fmt(spx.val,0);

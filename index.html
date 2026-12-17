@@ -295,9 +295,9 @@ const IND = [
   mean:'散戶掃 Call → 做市商被迫追買現貨對沖（正回饋）。這是「向上」的紅色警報：點火後行情最瘋、但離頂也最近，波動率與指數同步上升是末段特徵。',
   judge:v=> v==null?'n': (v>8 && V.pc!=null && V.pc<0.55)?'m': (v>5||(V.pc!=null&&V.pc<0.60))?'y':'g'},
  {k:'etf', no:7, name:'被動 ETF 資金流', unit:'十億美元/週', step:0.5,
-  src:'QQQ 流通股數週變化 × 價格 · Yahoo（股數停更時顯示待填）｜可手動覆寫',
+  src:'State Street 官方檔：SPY 流通股數增減 × 淨值，近 5 個交易日合計 · 每日',
   green:'正常區間（<15B）', yellow:'單週流入 15–25B 創數月新高', red:'> 25B 極端流入＋指數 RSI>75（機械買盤過熱）',
-  mean:'401(k) 與指數基金的無腦機械買盤。此欄以 QQQ 流通股數週變化×價格自動估算實質申購流入（股數增加＝一級市場申購，即 ETF flow 的定義）。極端流入＝最後的買家正在進場。',
+  mean:'401(k) 與指數基金的無腦機械買盤。此欄以 SPY 每日流通股數增減×淨值，加總近 5 個交易日，估算實質申購（股數增加＝一級市場申購，即 ETF flow 的定義；負值＝淨流出）。季末與除息日前後會有短暫的大進大出，別只看單週。極端流入＝最後的買家正在進場。',
   judge:v=> v==null?'n': v>25?'r': v>15?'y':'g'}
 ];
 
@@ -361,7 +361,7 @@ let LIVE3 = {};   // 每月檢查指標的真實值；切換測試情境時保�
 /* ================= 渲染 ================= */
 const fmt = (k,v)=> v==null ? '—' :
   (k==='vixr') ? v.toFixed(2) : (k==='rsp') ? v.toFixed(3) : (k==='nlq'||k==='mgn') ? v.toFixed(2) : (k==='ma10') ? v.toFixed(Math.abs(v)<0.01?3:2) : (k==='claims') ? v.toFixed(1) :
-  k==='res' ? v.toFixed(3) : k==='ndx' ? v.toFixed(1) : k==='pc' ? v.toFixed(2) : Math.round(v).toLocaleString();
+  k==='res' ? v.toFixed(3) : (k==='ndx'||k==='etf') ? v.toFixed(1) : k==='pc' ? v.toFixed(2) : Math.round(v).toLocaleString();
 
 function stateOf(ind){ return ind.judge(V[ind.k]); }
 

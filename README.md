@@ -8,7 +8,7 @@ Action 驗證**：repo → Actions → 選 "Update liquidity data" → Run workf
 
 - 排程時間：改 `.github/workflows/update.yml` 裡的 `cron`（UTC 時間）。
 - 想改成每天都更新（含週末）：把 `1-5` 改成 `*`。
-- Yahoo Finance 的 QQQ 流通股數歷史（`qqq_so_history.json`）需要跨週比較，第一次執行後會持續累積，這個檔案也會被 Action commit 回去，不要手動刪除。
+- 被動 ETF 資金流改用 State Street 官方的 SPY 歷史檔（每日流通股數與淨值），直接算近 5 個交易日淨申購，不需累積。原本的 Yahoo QQQ 股數停更且數字過舊，已停用。
 
 ## 每月檢查
 
