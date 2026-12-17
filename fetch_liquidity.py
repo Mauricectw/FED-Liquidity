@@ -145,10 +145,11 @@ def fred_history(years=5):
 def tga_latest():
     url = ("https://api.fiscaldata.treasury.gov/services/api/fiscal_service"
            "/v1/accounting/dts/operating_cash_balance"
-           "?sort=-record_date&page[size]=6&fields=record_date,account_type,open_today_bal")
+           "?sort=-record_date&page[size]=12&fields=record_date,account_type,open_today_bal")
     try:
         for row in http_json(url).get("data", []):
-            if "TGA" in row.get("account_type", "") or "Federal Reserve" in row.get("account_type", ""):
+            # 同一天有開盤、存入、提出、收盤四列，只取收盤
+            if "Closing Balance" in row.get("account_type", "") and row.get("open_today_bal") not in (None, "", "null"):
                 return round(float(row["open_today_bal"]) / 1000.0), row["record_date"]
     except Exception as e:
         print(f"[WARN] FiscalData TGA: {e}", file=sys.stderr)
@@ -279,6 +280,9 @@ def qqq_weekly_flow():
     if base is None:
         print(f"[INFO] QQQ 股數歷史累積中（{len(hist)} 天），滿一週後開始輸出流量", file=sys.stderr)
         return None, "accumulating"
+    if len(hist) >= 10 and len({h["so"] for h in hist[-10:]}) == 1:
+        print("[WARN] Yahoo 的 QQQ 流通股數連續 10 筆未變，視為停更，不輸出流量", file=sys.stderr)
+        return None, "stale"
     flow_b = (so - base["so"]) * px / 1e9
     return round(flow_b, 1), f"QQQ SO {base['date']}→{today}"
 
@@ -357,7 +361,7 @@ def _state_score(k, d):
     if k=="rrp":       return 1 if v<10 else 0.5 if v<100 else 0
     if k=="ndx":
         pc = d.get("pc")
-        return 1 if (v>8 and pc is not None and pc<0.55) else 0.5 if v>5 else 0
+        return 1 if (v>8 and pc is not None and pc<0.55) else 0.5 if (v>5 or (pc is not None and pc<0.60)) else 0
     if k=="etf":       return 1 if v>25 else 0.5 if v>15 else 0
     return None
 
@@ -516,7 +520,7 @@ def monthly_check():
     lights = [
         {"k": "ma10", "name": "S&P 500 對 10 月均線", "asof": sp and sp["month"],
          "state": "n" if not sp else "r" if sp["dev"] < 0 else "y" if sp["dev"] < MC["ma_yel"] else "g",
-         "text": "缺資料" if not sp else f"{sp['dev']:+.2f}%（月底 {sp['close']:,.2f}／均線 {sp['ma']:,.2f}）",
+         "text": "缺資料" if not sp else f"{sp['dev']:+.{3 if abs(sp['dev']) < 0.01 else 2}f}%（月底 {sp['close']:,.2f}／均線 {sp['ma']:,.2f}）",
          "rule": "月底收盤跌破均線"},
         {"k": "hy", "name": "高收益債利差", "asof": hy_d,
          "state": "n" if hy is None else "r" if hy > MC["hy_red"] else "y" if hy > 350 else "g",

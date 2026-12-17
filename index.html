@@ -51,7 +51,7 @@
   .gauge .big{font-family:var(--mono);font-size:34px;font-weight:600}
   .gauge .big small{font-size:15px;color:var(--muted)}
   .rail{position:relative;height:14px;border-radius:7px;margin:22px 6px 8px;
-    background:linear-gradient(90deg,var(--red) 0%,var(--red) 23%,var(--amber) 23%,var(--amber) 61.5%,var(--green) 61.5%,var(--green) 100%);opacity:.9}
+    background:linear-gradient(90deg,var(--red) 0%,var(--red) 25%,var(--amber) 25%,var(--amber) 66.67%,var(--green) 66.67%,var(--green) 100%);opacity:.9}
   .rail .needle{position:absolute;top:-9px;width:4px;height:32px;background:var(--ink);border-radius:2px;box-shadow:0 0 10px rgba(233,238,245,.7);transition:left .6s cubic-bezier(.2,.8,.2,1)}
   .rail .mark{position:absolute;top:20px;transform:translateX(-50%);font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap}
   .rail .mark::before{content:"";position:absolute;left:50%;top:-22px;width:1px;height:18px;background:var(--faint)}
@@ -125,7 +125,7 @@
 <header>
   <h1> <span>LIQUIDITY WAR ROOM</span></h1>
   <a class="xlink" href="gauges/" title="流動性是源頭，五儀表看市場價格怎麼反應">市場五儀表 → <small>VIX・美元・原油・黃金・10Y 紅黃綠燈</small></a>
-  <div class="asof">資料基準：<span id="asof">2026-07-01（H.4.1 週均）</span></div>
+  <div class="asof">資料基準：<span id="asof">載入中…</span></div>
 </header>
 
 <div id="regimeBanner" class="y"><div class="dot"></div><div id="regimeText">—</div><div id="regimeHint">🖱️ 滑鼠移到這裡看該做什麼</div>
@@ -138,8 +138,8 @@
   <div class="big"><span id="gaugeVal">—</span> <small>兆美元</small></div>
   <div class="rail" id="rail">
     <div class="needle" id="needle"></div>
-    <div class="mark" style="left:23%">2.50T 紅色警戒（終極死亡訊號）</div>
-    <div class="mark" style="left:61.5%">3.00T 黃色警戒</div>
+    <div class="mark" style="left:25%">2.50T 紅色警戒（終極死亡訊號）</div>
+    <div class="mark" style="left:66.67%">3.00T 黃色警戒</div>
   </div>
   <div class="legend">
     <div><b class="r">&lt; 2.50T</b>｜紅：系統性資金斷裂風險（2019/9 repo 危機翻版）</div>
@@ -187,7 +187,7 @@
   <button class="melt" onclick="applyScenario('melt')">🔥 測試：Gamma 軋空融漲點火</button>
   <button onclick="applyScenario('reset')">↺ 還原實際數值</button>
 </div>
-<div class="note" id="fetchNote">每個交易日開啟本頁 → 按「抓取最新資料」→ 按「記錄今日快照」。TGA 由美國財政部 FiscalData API 直接即時抓取；其餘 FRED 序列、NDX 50日乖離（Stooq）與股權 P/C（CBOE）由隨附的 fetch_liquidity.py 每日排程寫入 data.json 後自動載入，並可經 LINE Messaging API / Webhook 推送警報。所有數值亦可直接在卡片上手動修改。</div>
+<div class="note" id="fetchNote">每個交易日開啟本頁 → 按「抓取最新資料」→ 按「記錄今日快照」。TGA 由美國財政部 FiscalData API 直接即時抓取；其餘 FRED 序列、NDX 50日乖離（FRED）與股權 P/C（CBOE）由隨附的 fetch_liquidity.py 每日排程寫入 data.json 後自動載入，並可經 LINE Messaging API / Webhook 推送警報。所有數值亦可直接在卡片上手動修改。</div>
 
 <!-- 七卡片 -->
 <div class="grid" id="grid"></div>
@@ -199,7 +199,7 @@
 <div class="grid" id="grid3"></div>
 
 <!-- 對照表 -->
-<h3 class="sec">七儀表盤 · 觸發狀態對照表</h3>
+<h3 class="sec">十六項指標 · 觸發狀態對照表</h3>
 <div class="tblwrap">
 <table id="matrix">
   <thead><tr><th>#</th><th>指標</th><th>資料來源 / 頻率</th><th class="cg">綠色（安全）</th><th class="cy">黃色（警戒）</th><th class="cr">紅色（觸發）</th><th>目前數值</th><th>狀態</th></tr></thead>
@@ -215,7 +215,7 @@
   <tbody></tbody>
 </table>
 </div>
-<div id="logEmpty">尚無紀錄 — 按上方「記錄今日快照」開始追蹤。若在本機以檔案開啟，紀錄會自動保存在瀏覽器；在 Claude 預覽中僅保存於本次工作階段，請用「匯出」備份。</div>
+<div id="logEmpty">尚無紀錄 — 按上方「記錄今日快照」開始追蹤。紀錄只存在這個瀏覽器，換裝置或清除瀏覽資料就會消失，請用「匯出」備份。</div>
 
 <h3 class="sec">銀行準備金餘額 · 十年長期追蹤（FRED: WRESBAL，週頻）</h3>
 <div class="gauge" style="position:relative;height:360px;padding:16px">
@@ -231,11 +231,11 @@
 
 <script>
 /* ================= 指標定義 ================= */
-const ACTUAL = {           // 2026-07 初真實基準值
-  res:  2.967,             // 兆美元, H.4.1 2026-07-01 週均
-  tga:  919,               // 十億美元, 2026-06-24
-  rrp:  2,                 // 十億美元
-  sofr: -1,                // SOFR-IORB, bp, 2026-06-25
+const ACTUAL = {           // 尚未載入時一律留空，避免把舊數字當成現況
+  res:  null,              // 準備金（兆美元）
+  tga:  null,              // TGA（十億美元）
+  rrp:  null,              // ON RRP（十億美元）
+  sofr: null,              // SOFR−IORB（bp）
   hy:   null,              // HY OAS bp（由 data.json / 手動填入）
   ndx:  null,              // NDX 相對 50 日均線乖離 %
   pc:   null,              // 股權 Put/Call
@@ -281,7 +281,7 @@ const IND = [
   judge:v=> v==null?'n': v<10?'r': v<100?'y':'g'},
  {k:'sofr', no:4, name:'SOFR − IORB 利差', unit:'bp', step:1,
   src:'FRED: SOFR / IORB · 每日',
-  green:'< 0 bp', yellow:'0 ～ +15 bp 且連續多日', red:'> +25 bp 尖峰（回購市場搶錢）',
+  green:'< 0 bp', yellow:'0 ～ +25 bp', red:'> +25 bp 尖峰（回購市場搶錢）',
   mean:'銀行間隔夜抵押借錢成本 vs. 把錢躺在 Fed 的利率。轉正且飆升＝現金稀缺、資金管路（plumbing）開始尖叫，是 2019/9 危機的當日訊號。',
   judge:v=> v==null?'n': v>25?'r': v>=0?'y':'g'},
  {k:'hy', no:5, name:'高收益債利差 HY OAS', unit:'bp', step:5,
@@ -290,12 +290,12 @@ const IND = [
   mean:'垃圾債 vs. 公債的風險貼水。股市融漲時它常率先背離走擴 —— 信用市場是聞到煙味最早離場的人。',
   judge:v=> v==null?'n': v>450?'r': v>350?'y':'g'},
  {k:'ndx', no:6, name:'Gamma 軋空 / 融漲點火', unit:'% (NDX 50日乖離)', step:0.1,
-  src:'NDX 乖離：Stooq 自動 ｜ P/C：CBOE 半自動 · 每日',
+  src:'NDX 乖離：FRED 自動 ｜ P/C：CBOE 半自動 · 每日',
   green:'乖離 < 5%', yellow:'5 – 8% 或 P/C < 0.60', red:'> 8% 且 P/C < 0.55 ＝ 融漲點火（紫色警報：向上失控）',
   mean:'散戶掃 Call → 做市商被迫追買現貨對沖（正回饋）。這是「向上」的紅色警報：點火後行情最瘋、但離頂也最近，波動率與指數同步上升是末段特徵。',
   judge:v=> v==null?'n': (v>8 && V.pc!=null && V.pc<0.55)?'m': (v>5||(V.pc!=null&&V.pc<0.60))?'y':'g'},
  {k:'etf', no:7, name:'被動 ETF 資金流', unit:'十億美元/週', step:0.5,
-  src:'QQQ 流通股數週變化 × 價格 · 自動（Yahoo，首週累積中）｜可手動覆寫',
+  src:'QQQ 流通股數週變化 × 價格 · Yahoo（股數停更時顯示待填）｜可手動覆寫',
   green:'正常區間（<15B）', yellow:'單週流入 15–25B 創數月新高', red:'> 25B 極端流入＋指數 RSI>75（機械買盤過熱）',
   mean:'401(k) 與指數基金的無腦機械買盤。此欄以 QQQ 流通股數週變化×價格自動估算實質申購流入（股數增加＝一級市場申購，即 ETF flow 的定義）。極端流入＝最後的買家正在進場。',
   judge:v=> v==null?'n': v>25?'r': v>15?'y':'g'}
@@ -360,7 +360,7 @@ let LIVE3 = {};   // 每月檢查指標的真實值；切換測試情境時保�
 
 /* ================= 渲染 ================= */
 const fmt = (k,v)=> v==null ? '—' :
-  (k==='vixr') ? v.toFixed(2) : (k==='rsp') ? v.toFixed(3) : (k==='nlq'||k==='mgn') ? v.toFixed(2) : (k==='ma10') ? v.toFixed(2) : (k==='claims') ? v.toFixed(1) :
+  (k==='vixr') ? v.toFixed(2) : (k==='rsp') ? v.toFixed(3) : (k==='nlq'||k==='mgn') ? v.toFixed(2) : (k==='ma10') ? v.toFixed(Math.abs(v)<0.01?3:2) : (k==='claims') ? v.toFixed(1) :
   k==='res' ? v.toFixed(3) : k==='ndx' ? v.toFixed(1) : k==='pc' ? v.toFixed(2) : Math.round(v).toLocaleString();
 
 function stateOf(ind){ return ind.judge(V[ind.k]); }
@@ -452,7 +452,8 @@ function render(){
   document.getElementById('regimeTipText').textContent = SOP[cls].text;
   // gauge
   document.getElementById('gaugeVal').textContent = V.res==null?'—':V.res.toFixed(3);
-  const lo=2.2, hi=3.4, pct = V.res==null?0:Math.min(100,Math.max(0,(V.res-lo)/(hi-lo)*100));
+  const lo=2.2, hi=3.4,   // 改這裡時，.rail 的漸層與 2.50T/3.00T 刻度位置（25%／66.67%）要一起改
+        pct = V.res==null?0:Math.min(100,Math.max(0,(V.res-lo)/(hi-lo)*100));
   document.getElementById('needle').style.left = 'calc('+pct.toFixed(1)+'% - 2px)';
   // cards
   [['grid',IND],['grid2',IND2],['grid3',IND3]].forEach(([gid,LIST])=>{
@@ -537,6 +538,7 @@ async function fetchLive(){
   const note = document.getElementById('fetchNote');
   note.textContent = '抓取中…';
   let msgs = [];
+  if(scenarioMode==='death'||scenarioMode==='melt') V = {...ACTUAL};   // 離開測試情境時不殘留測試數字
   // 1) data.json（首次載入時後端可能還在抓取，最多重試 8 次 × 4 秒）
   let r = null;
   for(let i=0;i<8;i++){
@@ -566,12 +568,15 @@ async function fetchLive(){
       msgs.push('data.json ✓（'+(d.date||'')+(d.pc_src?'，P/C 來源：'+d.pc_src:'，P/C 未取得→手動')+'）');
     }
   }catch(e){ msgs.push('data.json 未找到（請先執行 fetch_liquidity.py）'); }
+  scenarioMode='actual';
+  LIVE = {...V};
+  render();                 // 先顯示當天資料，不等財政部 API
   // 2) TGA 即時：財政部 FiscalData API（支援瀏覽器直連 CORS）
   try{
     const url = 'https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v1/accounting/dts/operating_cash_balance'
       + '?filter=account_type:in:(Treasury General Account (TGA) Closing Balance,Federal Reserve Account)'
       + '&sort=-record_date&page[size]=4&fields=record_date,account_type,open_today_bal';
-    const r = await fetch(url);
+    const r = await fetch(url, {signal: AbortSignal.timeout(8000)});   // 最多等 8 秒
     if(r.ok){
       const j = await r.json();
       const row = (j.data||[]).find(x=>/TGA|Federal Reserve/.test(x.account_type));
@@ -580,7 +585,7 @@ async function fetchLive(){
         msgs.push('TGA 即時 ✓（'+row.record_date+'：$'+V.tga+'B）');
       }
     }
-  }catch(e){ msgs.push('TGA 即時抓取失敗：'+e.message); }
+  }catch(e){ msgs.push('TGA 即時抓取逾時或失敗，改用當天排程的數字'); }
   scenarioMode='actual';
   LIVE = {...V};
   note.textContent = msgs.join('　｜　');
@@ -600,8 +605,9 @@ function stateLabel(cls, score){
   const name = {g:'🟢 綠色',y:'🟡 黃色',r:'🔴 紅色',m:'🟣 融漲'}[cls] || (cls||'—');
   return score==null ? name : name+'（撤出指數 '+score+'/100）';
 }
+function localDate(){ const n=new Date(); return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0'); }   // 用本地日期，避免台灣早上 8 點前記成前一天
 function snapshot(){
-  const today = new Date().toISOString().slice(0,10);
+  const today = localDate();
   const log = store.get().filter(x=>x.date!==today);
   const {score} = exitScore();
   log.push({date:today, res:V.res, tga:V.tga, rrp:V.rrp, sofr:V.sofr, hy:V.hy, ndx:V.ndx, pc:V.pc, etf:V.etf, exit:score, state:overall()[0]});
@@ -622,7 +628,7 @@ function renderLog(){
 function exportLog(){
   const blob = new Blob([JSON.stringify(store.get(),null,2)],{type:'application/json'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-  a.download = 'liquidity_log_'+new Date().toISOString().slice(0,10)+'.json'; a.click();
+  a.download = 'liquidity_log_'+localDate()+'.json'; a.click();
 }
 
 render();
