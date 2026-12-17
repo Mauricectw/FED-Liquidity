@@ -10,6 +10,13 @@ Action 驗證**：repo → Actions → 選 "Update liquidity data" → Run workf
 - 想改成每天都更新（含週末）：把 `1-5` 改成 `*`。
 - Yahoo Finance 的 QQQ 流通股數歷史（`qqq_so_history.json`）需要跨週比較，第一次執行後會持續累積，這個檔案也會被 Action commit 回去，不要手動刪除。
 
+## 每月檢查
+
+- 四個燈：S&P 500 月底收盤對 10 月均線、高收益債利差（> 500 bp）、初領失業金四週均值（> 26 萬）、融資餘額（連降 2 個月）。0–1 個維持、2 個暫停加碼、3 個以上降到下限。門檻在 `fetch_liquidity.py` 開頭的 `MC`。不計入原本 13 項的撤出指數。
+- 隨每日排程執行，每個月份只記錄一次，存在 `monthly_checks.json`。
+- 融資餘額要每月手動補一筆（FINRA 拒絕程式抓取，約次月第三週公布）：Actions → Update liquidity data → Run workflow，填月份與 Debit Balances（百萬美元）。資料在 `margin_history.json`。
+- 警報同一則每天最多推一次，紀錄在 `alerts_sent.json`。
+
 ## 市場五儀表（`gauges/`）
 
 - `gauges/index.html` — VIX / 美元指數 / 原油 / 黃金 / 10 年期殖利率的紅黃綠燈儀表板，開啟時 fetch 同目錄的 `data.json`，開著時每 10 分鐘重讀。

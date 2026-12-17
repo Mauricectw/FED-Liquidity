@@ -106,6 +106,12 @@
   .tblwrap{overflow-x:auto}
   #logEmpty{color:var(--faint);font-size:12.5px;padding:10px}
 
+  /* ---------- 每月檢查 ---------- */
+  .mc-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:12px}
+  .mc-head .act{font-size:17px;font-weight:700}
+  .mc-sub{font-size:12.5px;color:var(--muted);margin-top:12px;line-height:1.8}
+  .gauge table{margin-top:4px}
+
   footer{margin-top:34px;border-top:1px solid var(--edge);padding-top:14px;font-size:11.5px;color:var(--faint)}
   @media (max-width:640px){ header h1{font-size:18px} .gauge .big{font-size:26px} }
 </style>
@@ -163,6 +169,15 @@
   <div class="tip"><div class="t1">逐步撤出參考指數｜這個分數怎麼來的</div><div class="t2" id="exitTipText">—</div><div id="exitTipTable"></div></div>
 </div>
 
+<!-- 每月檢查 -->
+<div class="gauge" id="monthly">
+  <h2>每月檢查｜<span id="mcPeriod">—</span></h2>
+  <div class="mc-head"><div class="big"><span id="mcOn">—</span> <small>/ 4 亮燈</small></div><div class="act" id="mcAct">資料載入中…</div></div>
+  <div class="tblwrap"><table><thead><tr><th>檢查項目</th><th>目前</th><th>亮燈條件</th><th>資料日期</th><th>狀態</th></tr></thead><tbody id="mcRows"></tbody></table></div>
+  <div class="mc-sub" id="mcSub"></div>
+  <div class="tblwrap" id="mcLog"></div>
+</div>
+
 <!-- 控制列 -->
 <div class="ctrl">
   <button class="go" onclick="fetchLive()">⟳ 抓取最新資料（TGA 即時 / data.json）</button>
@@ -179,6 +194,9 @@
 
 <h3 class="sec">交易台進階指標 · 華爾街視角（8–13）</h3>
 <div class="grid" id="grid2"></div>
+
+<h3 class="sec">每月檢查指標（14–16，不計入撤出指數）</h3>
+<div class="grid" id="grid3"></div>
 
 <!-- 對照表 -->
 <h3 class="sec">七儀表盤 · 觸發狀態對照表</h3>
@@ -317,12 +335,32 @@ const IND2 = [
   judge:v=> v==null?'n': (V.rsp_sig||'n')}
 ];
 
+let MCFG = {claims_red:260, claims_yel:230, margin_dn:2, ma_yel:2};   // 後端載入後以 MC 設定覆寫
+const IND3 = [
+ {k:'mgn', no:14, name:'融資餘額（FINRA）', unit:'兆美元', step:0.01,
+  src:'FINRA Margin Statistics · 每月手動補一筆（Actions → Update liquidity data → Run workflow）',
+  green:'較上月增加', yellow:'下降 1 個月', get red(){return '連續下降 '+MCFG.margin_dn+' 個月';},
+  mean:'投資人向券商借錢買股的總額。絕對值高可以撐很久，開始連續下降才是去槓桿的訊號，所以燈號看方向，不看水位。',
+  judge:v=> v==null||V.mgn_dn==null?'n': V.mgn_dn>=MCFG.margin_dn?'r': V.mgn_dn>0?'y':'g'},
+ {k:'claims', no:15, name:'初領失業金四週均值', unit:'千人', step:1,
+  src:'FRED: IC4WSA · 每週四',
+  get green(){return '≤ '+MCFG.claims_yel;}, get yellow(){return MCFG.claims_yel+' – '+MCFG.claims_red;}, get red(){return '> '+MCFG.claims_red;},
+  mean:'最即時的就業惡化訊號。四週均值可濾掉假期與天氣造成的單週雜訊。',
+  judge:v=> v==null?'n': v>MCFG.claims_red?'r': v>MCFG.claims_yel?'y':'g'},
+ {k:'ma10', no:16, name:'S&P 500 對 10 月均線', unit:'%（月底收盤）', step:0.0001,
+  src:'FRED: SP500 · 只用已走完的月份',
+  get green(){return '≥ +'+MCFG.ma_yel+'%';}, get yellow(){return '0 ～ +'+MCFG.ma_yel+'%';}, red:'< 0（月底跌破）',
+  mean:'每月只看一次的趨勢濾網。月中跌破不算，月底收盤才算，可減少來回洗單。',
+  judge:v=> v==null?'n': v<0?'r': v<MCFG.ma_yel?'y':'g'}
+];
+let LIVE3 = {};   // 每月檢查指標的真實值；切換測試情境時保留
+
 /* ================= 額外欄位：P/C ================= */
 /* P/C 併入 Gamma 卡片內顯示，另給小輸入框 */
 
 /* ================= 渲染 ================= */
 const fmt = (k,v)=> v==null ? '—' :
-  (k==='vixr') ? v.toFixed(2) : (k==='rsp') ? v.toFixed(3) : (k==='nlq') ? v.toFixed(2) :
+  (k==='vixr') ? v.toFixed(2) : (k==='rsp') ? v.toFixed(3) : (k==='nlq'||k==='mgn') ? v.toFixed(2) : (k==='ma10') ? v.toFixed(2) : (k==='claims') ? v.toFixed(1) :
   k==='res' ? v.toFixed(3) : k==='ndx' ? v.toFixed(1) : k==='pc' ? v.toFixed(2) : Math.round(v).toLocaleString();
 
 function stateOf(ind){ return ind.judge(V[ind.k]); }
@@ -417,7 +455,7 @@ function render(){
   const lo=2.2, hi=3.4, pct = V.res==null?0:Math.min(100,Math.max(0,(V.res-lo)/(hi-lo)*100));
   document.getElementById('needle').style.left = 'calc('+pct.toFixed(1)+'% - 2px)';
   // cards
-  [['grid',IND],['grid2',IND2]].forEach(([gid,LIST])=>{
+  [['grid',IND],['grid2',IND2],['grid3',IND3]].forEach(([gid,LIST])=>{
   const g = document.getElementById(gid); g.innerHTML='';
   LIST.forEach(ind=>{
     const s = stateOf(ind);
@@ -441,7 +479,7 @@ function render(){
   });
   // matrix
   const tb = document.querySelector('#matrix tbody'); tb.innerHTML='';
-  IND.concat(IND2).forEach(ind=>{
+  IND.concat(IND2, IND3).forEach(ind=>{
     const s = stateOf(ind);
     tb.insertAdjacentHTML('beforeend', `<tr>
       <td class="mono">${ind.no}</td><td><b>${ind.name}</b></td><td>${ind.src}</td>
@@ -469,7 +507,29 @@ function applyScenario(mode){
     if(LIVE){ V = {...LIVE}; }
     else { V = {...ACTUAL}; render(); fetchLive(); return; }   // 尚未抓到資料 → 重新抓取
   }
+  Object.assign(V, LIVE3);
   render();
+}
+
+/* ================= 每月檢查（結果由後端計算，手動改卡片不影響） ================= */
+function renderMonthly(m, log){
+  const $ = id=>document.getElementById(id);
+  const esc = t=>String(t??'—').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const lab = {r:'🔴 亮燈', y:'🟡 接近', g:'🟢 正常', n:'⚪ 缺資料'};
+  const col = {r:'var(--red)', y:'var(--amber)', g:'var(--green)', n:'var(--muted)'};
+  if(!m){ $('mcAct').textContent = '每月檢查沒有結果，請看 GitHub Actions 執行紀錄的 [WARN] 訊息'; return; }
+  $('mcPeriod').textContent = m.period ? m.period+' 月底收盤' : '月份未定（缺 S&P 500 資料）';
+  $('mcOn').textContent = m.on;
+  $('mcAct').textContent = m.action; $('mcAct').style.color = col[m.verdict];
+  $('mcRows').innerHTML = m.lights.map(l=>`<tr><td><b>${esc(l.name)}</b></td><td class="mono">${esc(l.text)}</td><td>${esc(l.rule)}</td><td class="mono">${esc(l.asof)}</td><td class="b" style="color:${col[l.state]};white-space:nowrap">${lab[l.state]}</td></tr>`).join('');
+  const sub = [];
+  sub.push('買回條件（S&P 500 站回均線，且利差自近一年高點回落 '+m.cfg.hy_retreat+'% 以上）：'
+    + (m.rebuy==null?'缺資料':(m.rebuy?'成立':'未成立')) + (m.hy_retreat!=null?'，目前回落 '+m.hy_retreat+'%':''));
+  sub.push(m.taiex ? '台股加權指數對 10 月均線：'+(m.taiex.dev>=0?'+':'')+m.taiex.dev.toFixed(2)+'%（'+m.taiex.month+' 月底，僅供參考，不計入亮燈）'
+                   : '台股加權指數對 10 月均線：缺資料（不影響亮燈）');
+  $('mcSub').innerHTML = sub.map(x=>'<div>'+x+'</div>').join('');
+  $('mcLog').innerHTML = (log && log.length) ? '<table style="margin-top:12px"><thead><tr><th>月份</th><th>檢查日</th><th>亮燈</th><th>結論</th><th>買回條件</th></tr></thead><tbody>'
+    + log.slice().reverse().map(x=>`<tr><td class="mono">${esc(x.period)}</td><td class="mono">${esc(x.checked)}</td><td class="mono">${x.on}/4</td><td style="color:${col[x.verdict]}">${esc(x.action)}</td><td>${x.rebuy==null?'—':x.rebuy?'成立':'未成立'}</td></tr>`).join('')+'</tbody></table>' : '';
 }
 
 /* ================= 自動抓取 ================= */
@@ -497,6 +557,11 @@ async function fetchLive(){
       if(d.pc!=null)  V.pc  = d.pc;    // 股權 P/C（CBOE 半自動，失敗時保留手動值）
       if(d.etf!=null) V.etf = d.etf;   // QQQ 流通股數週變化代理（Yahoo 自動，首週累積中為 null）
       ['srf','s99','nlq','nlqd','move','vixr','rsp','rsp_sig'].forEach(k=>{ if(d[k]!=null) V[k]=d[k]; });
+      const m = d.monthly;
+      if(m){ MCFG = m.cfg;
+             LIVE3 = {mgn:m.margin?m.margin.t:null, mgn_dn:m.margin?m.margin.down:null, claims:m.claims, ma10:m.sp?m.sp.dev:null};
+             Object.assign(V, LIVE3); }
+      renderMonthly(m, d.monthly_log);
       document.getElementById('asof').textContent = d.date || new Date().toISOString().slice(0,10);
       msgs.push('data.json ✓（'+(d.date||'')+(d.pc_src?'，P/C 來源：'+d.pc_src:'，P/C 未取得→手動')+'）');
     }

@@ -23,6 +23,12 @@ fetch_liquidity.py — 【GitHub Actions 版】
   Windows: schtasks /Create /TN "FedLiquidity" /TR "python C:\\dashboard\\fetch_liquidity.py" /SC WEEKLY /D MON,TUE,WED,THU,FRI /ST 18:00
   Linux  : 0 6 * * 1-5  cd /opt/dashboard && python3 fetch_liquidity.py >> fetch.log 2>&1
 
+每月檢查（融資餘額 / 初領失業金 / 10 月均線 / HY 利差）：
+  - 併入每次抓取自動執行；每個月份只記錄並推播一次，結果存 monthly_checks.json
+  - 融資餘額每月手動補一筆（FINRA 拒絕程式抓取）：
+      GitHub → Actions → Update liquidity data → Run workflow，填月份與數字
+  - 只看檢查結果（不推播、不寫入月紀錄）: python fetch_liquidity.py --monthly
+
 僅用標準函式庫，無需 pip install。
 """
 
@@ -44,6 +50,15 @@ if "填" in FRED_API_KEY:
 if not FRED_API_KEY:
     print("[提示] 未設定 FRED_API_KEY 環境變數，FRED 系列指標將無法抓取。\n"
           "       設定方式: setx FRED_API_KEY \"你的key\"（設完重開終端機）", file=sys.stderr)
+# 每月檢查門檻（經驗值，可自行調整；網頁卡片的文字與燈號會跟著變）
+MC = {
+    "hy_red":     500,   # HY OAS bp，高於此值亮燈（與上方第 5 項的 450 分開計算）
+    "claims_red": 260,   # 初領失業金四週均值（千人），高於此值亮燈
+    "claims_yel": 230,
+    "margin_dn":  2,     # 融資餘額連續下降幾個月亮燈
+    "ma_yel":     2.0,   # 高於 10 月均線不到此 % 顯示黃燈
+    "hy_retreat": 20,    # 買回條件：HY 利差自近一年高點回落至少 %
+}
 OUT_FILE  = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data.json")
 TIMEOUT   = 30
 CTX       = ssl.create_default_context()
@@ -358,10 +373,216 @@ def exit_score(d):
         score = max(score, 80)   # 硬觸發：死亡線或 SRF 爆量
     return score
 
+# ── 8. 每月檢查：融資餘額 / 初領失業金 / 10 月均線 / HY 利差 ────
+_DIR           = os.path.dirname(os.path.abspath(__file__))
+MARGIN_FILE    = os.path.join(_DIR, "margin_history.json")    # {"2026-11": 1360714, ...} 百萬美元，可手動補
+MONTHLY_FILE   = os.path.join(_DIR, "monthly_checks.json")
+
+def _read_json(path, default):
+    """檔案不存在回 default；檔案存在但壞掉則拋錯，避免覆蓋掉使用者資料"""
+    if not os.path.exists(path):
+        return default
+    with open(path, encoding="utf-8-sig") as f:
+        return json.load(f)
+
+def _write_json(path, obj):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, path)
+
+def _age(iso):
+    return (date.today() - date.fromisoformat(iso)).days
+
+def _prev_month(ym):
+    y, m = int(ym[:4]), int(ym[5:7])
+    return f"{y-1}-12" if m == 1 else f"{y}-{m-1:02d}"
+
+def _margin_expected():
+    """現在應該已公布到哪個月：FINRA 約在次月第三週公布，保守以 25 日為界"""
+    t = date.today()
+    last = _prev_month(t.isoformat()[:7])
+    return last if t.day >= 25 else _prev_month(last)
+
+def margin_debt():
+    """讀 margin_history.json（FINRA 拒絕程式抓取，改為每月手動補一筆）
+       回傳 dict：最新月、兆美元、月增%、連續下降月數、距高點%；資料落後或不足回 None"""
+    try:
+        hist = _read_json(MARGIN_FILE, {})
+    except Exception as e:
+        print(f"[WARN] margin_history.json 無法讀取，請修正或刪除: {e}", file=sys.stderr)
+        return None
+    if not hist:
+        return None
+    last = max(hist)
+    if last < _margin_expected():
+        print(f"[WARN] 融資餘額只到 {last}，應已公布到 {_margin_expected()}，請手動補", file=sys.stderr)
+        return None
+    prev = _prev_month(last)
+    if prev not in hist:
+        return None
+    dn, m = 0, last
+    while _prev_month(m) in hist and hist[m] < hist[_prev_month(m)]:
+        dn += 1; m = _prev_month(m)
+    return {"asof": last, "t": round(hist[last] / 1e6, 3),
+            "mom": round((hist[last] / hist[prev] - 1) * 100, 1), "down": dn,
+            "from_peak": round((hist[last] / max(hist.values()) - 1) * 100, 1)}
+
+MARGIN_HELP = ("請到 finra.org 的 Margin Statistics 頁抄 {0} 的 Debit Balances（百萬美元），再到 "
+               "https://github.com/Mauricectw/FED-Liquidity/actions/workflows/update.yml "
+               "按 Run workflow，月份填 {0}、數字照貼。")
+
+def add_margin(ym, val):
+    v = int(str(val).replace(",", ""))
+    if not re.fullmatch(r"20\d\d-(0[1-9]|1[0-2])", ym) or ym >= date.today().isoformat()[:7]:
+        sys.exit("月份格式應為 2026-12，且必須是已結束的月份")
+    if not 300_000 < v < 10_000_000:
+        sys.exit("數字單位是百萬美元，例如 1360714（約 1.36 兆）")
+    hist = _read_json(MARGIN_FILE, {})
+    hist[ym] = v
+    _write_json(MARGIN_FILE, dict(sorted(hist.items())))
+    print(f"已記錄 {ym}：{v:,} 百萬美元")
+
+def remind_margin():
+    """融資餘額該補而未補時提醒，每個月份只提醒一次"""
+    need = _margin_expected()
+    f = os.path.join(_DIR, "margin_reminded.json")
+    if max(_read_json(MARGIN_FILE, {}), default="") >= need or _read_json(f, "") == need:
+        return
+    if notify(f"📝 融資餘額 {need} 應已公布。" + MARGIN_HELP.format(need)) and (LINE_CHANNEL_TOKEN or WEBHOOK_URL):
+        _write_json(f, need)
+
+def claims_4w():
+    """初領失業金四週均值（千人）"""
+    try:
+        o = fred_series("IC4WSA", 5)
+        if o and _age(o[-1][0]) <= 28:
+            return round(o[-1][1] / 1000, 1), o[-1][0]
+    except Exception as e:
+        print(f"[WARN] FRED IC4WSA: {e}", file=sys.stderr)
+    return None, None
+
+def _ma10(daily):
+    """日線 → 以「已走完的月份」月底收盤算 10 月均線。
+       最新一筆所在月份視為未走完，不計入，所以不受時區與資料延遲影響。"""
+    if not daily or _age(daily[-1][0]) > 12:
+        return None
+    months = {}
+    for d, v in daily:
+        months[d[:7]] = v
+    cur = daily[-1][0][:7]
+    done = [m for m in sorted(months) if m < cur]
+    if len(done) < 10:
+        return None
+    ma = sum(months[m] for m in done[-10:]) / 10
+    return {"month": done[-1], "close": round(months[done[-1]], 2), "ma": round(ma, 2),
+            "dev": round((months[done[-1]] / ma - 1) * 100, 4), "last_obs": daily[-1][0]}
+
+def sp500_ma10():
+    try:
+        return _ma10(_fred_range("SP500", 2))
+    except Exception as e:
+        print(f"[WARN] S&P 500 10 月均線: {e}", file=sys.stderr)
+        return None
+
+def taiex_ma10():
+    """台股加權指數，僅供參考，不計入亮燈數"""
+    try:
+        url = "https://query1.finance.yahoo.com/v8/finance/chart/%5ETWII?range=2y&interval=1d"
+        r = http_json(url)["chart"]["result"][0]
+        # 台北收盤時間以 UTC+8 換算日期
+        daily = [((datetime(1970, 1, 1) + timedelta(seconds=t + 28800)).date().isoformat(), c)
+                 for t, c in zip(r["timestamp"], r["indicators"]["quote"][0]["close"]) if c is not None]
+        return _ma10(daily)
+    except Exception as e:
+        print(f"[WARN] 台股 10 月均線: {e}", file=sys.stderr)
+        return None
+
+def hy_vs_peak():
+    """(目前 bp, 日期, 近一年高點 bp, 自高點回落 %)"""
+    try:
+        o = _fred_range("BAMLH0A0HYM2", 1)
+        if o and _age(o[-1][0]) <= 12:
+            pk = max(v for _, v in o)
+            return round(o[-1][1] * 100), o[-1][0], round(pk * 100), round((1 - o[-1][1] / pk) * 100, 1)
+    except Exception as e:
+        print(f"[WARN] HY 近一年: {e}", file=sys.stderr)
+    return None, None, None, None
+
+def monthly_check():
+    """回傳完整檢查結果。燈號 state: r=亮燈 / y=接近 / g=正常 / n=缺資料（不當作正常）"""
+    sp, (cl, cl_d), mg = sp500_ma10(), claims_4w(), margin_debt()
+    hy, hy_d, hy_pk, hy_ret = hy_vs_peak()
+    lights = [
+        {"k": "ma10", "name": "S&P 500 對 10 月均線", "asof": sp and sp["month"],
+         "state": "n" if not sp else "r" if sp["dev"] < 0 else "y" if sp["dev"] < MC["ma_yel"] else "g",
+         "text": "缺資料" if not sp else f"{sp['dev']:+.2f}%（月底 {sp['close']:,.2f}／均線 {sp['ma']:,.2f}）",
+         "rule": "月底收盤跌破均線"},
+        {"k": "hy", "name": "高收益債利差", "asof": hy_d,
+         "state": "n" if hy is None else "r" if hy > MC["hy_red"] else "y" if hy > 350 else "g",
+         "text": "缺資料" if hy is None else f"{hy} bp（近一年高點 {hy_pk}）",
+         "rule": f"高於 {MC['hy_red']} bp"},
+        {"k": "claims", "name": "初領失業金四週均值", "asof": cl_d,
+         "state": "n" if cl is None else "r" if cl > MC["claims_red"] else "y" if cl > MC["claims_yel"] else "g",
+         "text": "缺資料" if cl is None else f"{cl:.1f} 千人",
+         "rule": f"高於 {MC['claims_red']} 千人"},
+        {"k": "margin", "name": "融資餘額", "asof": mg and mg["asof"],
+         "state": "n" if not mg else "r" if mg["down"] >= MC["margin_dn"] else "y" if mg["down"] else "g",
+         "text": "缺資料，需手動補" if not mg else f"{mg['t']:.2f} 兆美元（月 {mg['mom']:+.1f}%，連降 {mg['down']} 個月）",
+         "rule": f"連續下降 {MC['margin_dn']} 個月"},
+    ]
+    on   = sum(l["state"] == "r" for l in lights)
+    miss = sum(l["state"] == "n" for l in lights)
+    level = lambda n: 2 if n >= 3 else 1 if n == 2 else 0
+    if level(on) != level(on + miss):
+        verdict, act = "n", f"資料不足：已知 {on} 項亮燈、{miss} 項缺資料，無法判定"
+    else:
+        verdict = "gyr"[level(on)]
+        act = ["維持既定配置", "暫停加碼", "股票降到事先寫好的下限"][level(on)]
+    rebuy = None
+    if sp and hy_ret is not None:
+        rebuy = sp["dev"] >= 0 and hy_ret >= MC["hy_retreat"]
+    return {"period": sp and sp["month"], "last_obs": sp and sp["last_obs"], "lights": lights,
+            "on": on, "missing": miss, "verdict": verdict, "action": act,
+            "rebuy": rebuy, "hy_retreat": hy_ret, "taiex": taiex_ma10(),
+            "sp": sp, "claims": cl, "margin": mg, "cfg": MC}
+
+def monthly_text(m):
+    icon = {"r": "🔴", "y": "🟡", "g": "🟢", "n": "⚪"}
+    L = [f"📅 每月檢查（{m['period'] or '月份未定'} 月底）：{m['on']}/4 亮燈", f"→ {m['action']}"]
+    L += [f"{icon[l['state']]} {l['name']}：{l['text']}" for l in m["lights"]]
+    if m["verdict"] != "g" and m["rebuy"] is not None:
+        L.append("買回條件：" + ("成立" if m["rebuy"] else "未成立"))
+    if m["taiex"]:
+        L.append(f"參考：台股對 10 月均線 {m['taiex']['dev']:+.2f}%（不計入亮燈）")
+    return "\n".join(L)
+
+def record_monthly(m):
+    """每個月份只記錄並推播一次，回傳歷史紀錄。缺資料時最多等到次月 8 日才帶缺口送出；
+       推播失敗則不記錄，下次抓取自動重試。"""
+    try:
+        log = _read_json(MONTHLY_FILE, [])
+    except Exception as e:
+        print(f"[WARN] monthly_checks.json 無法讀取，本次不記錄也不推播: {e}", file=sys.stderr)
+        return []
+    if m["period"] is None or any(x["period"] == m["period"] for x in log):
+        return log
+    if m["missing"] and int(m["last_obs"][8:10]) < 8:
+        print("[INFO] 每月檢查資料未齊，下次抓取再試", file=sys.stderr)
+        return log
+    if not notify(monthly_text(m)):
+        print("[WARN] 每月檢查推播失敗，下次抓取重試", file=sys.stderr)
+        return log
+    log.append({"period": m["period"], "checked": date.today().isoformat(), "on": m["on"],
+                "verdict": m["verdict"], "action": m["action"], "rebuy": m["rebuy"],
+                "lights": {l["k"]: {"state": l["state"], "text": l["text"]} for l in m["lights"]}})
+    _write_json(MONTHLY_FILE, log)
+    return log
+
 # ── 警報推送 ────────────────────────────────────────────────────
 def push_line(text):
     if not LINE_CHANNEL_TOKEN:
-        return
+        return None
     # broadcast：推送給所有加此官方帳號為好友的人（僅自己加好友＝只推給自己），免填 userId
     body = json.dumps({"messages": [{"type": "text", "text": text}]}).encode()
     req = urllib.request.Request("https://api.line.me/v2/bot/message/broadcast", data=body,
@@ -370,25 +591,51 @@ def push_line(text):
     try:
         urllib.request.urlopen(req, timeout=TIMEOUT, context=CTX)
         print("[LINE] 已推送")
+        return True
     except Exception as e:
         print(f"[WARN] LINE push: {e}", file=sys.stderr)
+        return False
 
 def push_webhook(text):
     if not WEBHOOK_URL:
-        return
+        return None
     body = json.dumps({"text": text, "content": text}).encode()  # Teams/Slack 用 text，Discord 用 content
     req = urllib.request.Request(WEBHOOK_URL, data=body,
                                  headers={**UA, "Content-Type": "application/json"})
     try:
         urllib.request.urlopen(req, timeout=TIMEOUT, context=CTX)
         print("[Webhook] 已推送")
+        return True
     except Exception as e:
         print(f"[WARN] Webhook: {e}", file=sys.stderr)
+        return False
 
 def notify(text):
     print(text, file=sys.stderr)
-    push_line(text)
-    push_webhook(text)
+    sent = [push_line(text), push_webhook(text)]     # None = 該管道未設定
+    return True in sent or all(x is None for x in sent)
+
+ALERT_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "alerts_sent.json")
+
+def notify_daily(day, alerts):
+    """同一則警報每天最多推一次。比對時忽略數字，所以數值小幅變動不會重發；
+       警報升級（例如黃色變紅色）文字不同，仍會立即推送。推送失敗不記錄，下次重試。"""
+    key = lambda t: re.sub(r"[-+]?\d+(?:\.\d+)?", "#", t)
+    try:
+        with open(ALERT_FILE, encoding="utf-8") as f:
+            st = json.load(f)
+        sent = set(st["keys"]) if st["date"] == day else set()
+    except Exception:              # 檔案不存在或損壞：當作今天還沒推過
+        sent = set()
+    new = [a for a in alerts if key(a) not in sent]
+    if not new:
+        return
+    if notify("【 " + day + "】\n" + "\n".join(new)) and (LINE_CHANNEL_TOKEN or WEBHOOK_URL):
+        try:
+            with open(ALERT_FILE, "w", encoding="utf-8") as f:
+                json.dump({"date": day, "keys": sorted(sent | {key(a) for a in new})}, f, ensure_ascii=False)
+        except OSError as e:
+            print(f"[WARN] alerts_sent.json 無法寫入，警報可能重複: {e}", file=sys.stderr)
 
 # ── 主流程：抓取 + 警報 ──────────────────────────────────────
 def collect_and_alert():
@@ -426,7 +673,14 @@ def collect_and_alert():
         "move":      move,    "vixr": vixr,
         "rsp":       rsp_ratio, "rsp_sig": rsp_sig,
     }
-    data["exit"] = exit_score(data)
+    data["exit"] = exit_score(data)          # 撤出指數仍只用原本 13 項，歷史分數可比
+    try:
+        remind_margin()
+        mon = monthly_check()
+        data["monthly"] = mon
+        data["monthly_log"] = record_monthly(mon)[-24:]
+    except Exception as e:                   # 每月檢查出錯不影響原本 13 項
+        print(f"[WARN] 每月檢查: {e}", file=sys.stderr)
     with open(OUT_FILE, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
     print("更新完成", data["date"], "→", json.dumps(data, ensure_ascii=False))
@@ -458,7 +712,7 @@ def collect_and_alert():
     if data["etf"] is not None and data["etf"] > 25:
         alerts.append(f"🟠 被動 ETF 極端流入：QQQ 週流入 +{data['etf']}B（機械買盤過熱）。")
     if alerts:
-        notify("【 " + data["date"] + "】\n" + "\n".join(alerts))
+        notify_daily(data["date"], alerts)
     return data
 
 # ── 歷史數據（供 index.html 的 10 年圖表使用） ─────────────────
@@ -474,6 +728,14 @@ def write_history(years=10):
         print("[WARN] 歷史數據為空，略過寫入 history.json", file=sys.stderr)
 
 if __name__ == "__main__":
-    collect_and_alert()
-    write_history(10)
+    if "--margin" in sys.argv:
+        _a = sys.argv[sys.argv.index("--margin") + 1:]
+        if len(_a) != 2:
+            sys.exit("用法: python fetch_liquidity.py --margin 2026-12 1360714")
+        add_margin(*_a)
+    elif "--monthly" in sys.argv:
+        print(monthly_text(monthly_check()))
+    else:
+        collect_and_alert()
+        write_history(10)
 
