@@ -1,52 +1,22 @@
 name: Update liquidity data
-
 on:
-  schedule:
-    # 週一到週五 台灣時間 18:10（UTC 10:10）
-    - cron: "10 10 * * 1-5"
-  workflow_dispatch:      # 在 GitHub 網頁按「Run workflow」可立即更新；兩欄留空就只更新資料
-    inputs:
-      margin_month:
-        description: "融資餘額月份，例如 2026-12（選填）"
-        required: false
-        default: ""
-      margin_value:
-        description: "FINRA Debit Balances，百萬美元，例如 1360714（選填）"
-        required: false
-        default: ""
-
+  workflow_dispatch: {}
 permissions:
-  contents: write
-
+  contents: read
 jobs:
-  update:
+  probe:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Record FINRA margin debt
-        if: ${{ inputs.margin_month != '' || inputs.margin_value != '' }}
-        env:
-          MONTH: ${{ inputs.margin_month }}
-          VALUE: ${{ inputs.margin_value }}
-        run: python fetch_liquidity.py --margin "$MONTH" "$VALUE"
-
-      - name: Fetch latest data
-        env:
-          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
-          LINE_CHANNEL_TOKEN: ${{ secrets.LINE_CHANNEL_TOKEN }}
-          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
-        run: python fetch_liquidity.py
-
-      - name: Commit updated data files
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add ./*.json
-          git diff --staged --quiet || git commit -m "auto: update liquidity data $(date -u +'%Y-%m-%d %H:%M UTC')"
-          git pull --rebase origin main
-          git push
+      - run: |
+          python3 - <<'PY'
+          import fetch_liquidity as f, urllib.request
+          b = urllib.request.urlopen(urllib.request.Request(f.SPY_NAV_URL, headers=f.UA), timeout=60).read()
+          rows = f._xlsx_rows(b); print(len(b), rows[:6], rows[-3:])
+          h = f._parse_navhist(rows); print(len(h), h[0], h[-8:])
+          print("RESULT", f.etf_weekly_flow())
+          for since in ("2010", "2020", "2024", "2026"):
+              w = sorted(f._flow(h, i) for i in range(6, len(h)) if h[i][0] >= since)
+              q = lambda p: round(w[int(p * (len(w) - 1))], 1)
+              print("DIST", since, len(w), {p: q(p) for p in (0, .05, .25, .5, .75, .9, .95, .98, .99, 1)}, ">15:", round(sum(x > 15 for x in w) / len(w), 4), ">25:", round(sum(x > 25 for x in w) / len(w), 4))
+          PY

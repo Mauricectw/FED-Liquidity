@@ -214,77 +214,72 @@ def cboe_equity_pc():
         print(f"[WARN] CBOE archive: {e}", file=sys.stderr)
     return None, None   # 兩來源皆失敗 → 儀表盤保留手動輸入
 
-# ── 5. 被動 ETF 資金流代理：QQQ 流通股數週變化 × 價格（Yahoo，全自動） ─
-SO_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "qqq_so_history.json")
+# ── 5. 被動 ETF 資金流：SPY 流通股數變化 × 淨值（State Street 官方歷史檔） ─
+SPY_NAV_URL = "https://www.ssga.com/library-content/products/fund-data/etfs/us/navhist-us-en-spy.xlsx"
 
-def _yahoo_session():
-    """Yahoo API 需要 cookie + crumb 才放行 quoteSummary"""
-    import http.cookiejar
-    cj = http.cookiejar.CookieJar()
-    opener = urllib.request.build_opener(
-        urllib.request.HTTPCookieProcessor(cj),
-        urllib.request.HTTPSHandler(context=CTX))
-    opener.addheaders = list(UA.items())
-    try:
-        opener.open("https://fc.yahoo.com", timeout=TIMEOUT)      # 取 cookie
-    except urllib.error.HTTPError:
-        pass   # fc.yahoo.com 固定回 404（"Not Found on Accelerator"），cookie 已種下，屬正常現象
-    crumb = opener.open("https://query1.finance.yahoo.com/v1/test/getcrumb",
-                        timeout=TIMEOUT).read().decode()
-    return opener, crumb
+def _xlsx_rows(blob):
+    """只用標準函式庫讀 xlsx 第一張工作表 → [[儲存格文字, ...], ...]"""
+    import io, zipfile
+    import xml.etree.ElementTree as ET
+    ns = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+    z = zipfile.ZipFile(io.BytesIO(blob))
+    shared = []
+    if "xl/sharedStrings.xml" in z.namelist():
+        shared = ["".join(t.text or "" for t in si.iterfind(".//m:t", ns))
+                  for si in ET.fromstring(z.read("xl/sharedStrings.xml")).iterfind("m:si", ns)]
+    sheet = sorted(n for n in z.namelist() if re.fullmatch(r"xl/worksheets/sheet\d+\.xml", n))[0]
+    rows = []
+    for r in ET.fromstring(z.read(sheet)).iterfind(".//m:row", ns):
+        row = {}
+        for c in r.iterfind("m:c", ns):
+            col = re.match(r"[A-Z]+", c.get("r", "A")).group()
+            v = c.find("m:v", ns)
+            if c.get("t") == "s" and v is not None:
+                row[col] = shared[int(v.text)]
+            elif c.get("t") == "inlineStr":
+                row[col] = "".join(t.text or "" for t in c.iterfind(".//m:t", ns))
+            else:
+                row[col] = v.text if v is not None else ""
+        rows.append([row.get(k, "") for k in "ABCDE"])
+    return rows
 
-def qqq_weekly_flow():
-    """回傳 (週流入 十億美元, 說明)；歷史不足 5 天時回 (None, 'accumulating')"""
-    so = px = None
+def _parse_navhist(rows):
+    """欄位：Date / NAV / Shares Outstanding / Total Net Assets → [(日期, 淨值, 股數)] 由舊到新"""
+    head = next(i for i, r in enumerate(rows) if r[0].strip().lower() == "date")
+    cols = [c.strip().lower() for c in rows[head]]
+    iN, iS = cols.index("nav"), cols.index("shares outstanding")
+    num = lambda x: float(str(x).replace(",", "").replace("$", ""))
+    out = []
+    for r in rows[head + 1:]:
+        try:
+            d = r[0].strip()
+            day = (date(1899, 12, 30) + timedelta(days=int(float(d)))) if re.fullmatch(r"\d+(\.0+)?", d) \
+                else datetime.strptime(d, "%d-%b-%Y").date()
+            nav, so = num(r[iN]), num(r[iS])
+            if nav > 0 and so > 0:
+                out.append((day.isoformat(), nav, so))
+        except ValueError:
+            continue          # 檔尾說明文字或空列
+    return sorted(out)
+
+def _flow(h, i, n=5):
+    """截至第 i 筆、最近 n 個交易日的淨申購（十億美元）：Σ 股數增減 × 前一日淨值"""
+    return sum((h[j][2] - h[j - 1][2]) * h[j - 1][1] for j in range(i - n + 1, i + 1)) / 1e9
+
+def etf_weekly_flow():
+    """回傳 (近 5 個交易日淨流入 十億美元, 說明)"""
     try:
-        opener, crumb = _yahoo_session()
-        # 主來源：v7 quote（對 ETF 穩定提供 sharesOutstanding）
-        url = ("https://query1.finance.yahoo.com/v7/finance/quote"
-               "?symbols=QQQ&crumb=" + urllib.parse.quote(crumb))
-        j = json.loads(opener.open(url, timeout=TIMEOUT).read().decode())
-        r = (j.get("quoteResponse", {}).get("result") or [{}])[0]
-        so, px = r.get("sharesOutstanding"), r.get("regularMarketPrice")
-        if not (so and px):
-            # 備援：quoteSummary（部分帳號區域 v7 缺欄位時）
-            url = ("https://query1.finance.yahoo.com/v10/finance/quoteSummary/QQQ"
-                   "?modules=defaultKeyStatistics,price&crumb=" + urllib.parse.quote(crumb))
-            j = json.loads(opener.open(url, timeout=TIMEOUT).read().decode())
-            r = (j.get("quoteSummary", {}).get("result") or [{}])[0]
-            so = so or r.get("defaultKeyStatistics", {}).get("sharesOutstanding", {}).get("raw")
-            px = px or r.get("price", {}).get("regularMarketPrice", {}).get("raw")
-        if not (so and px):
-            raise ValueError(f"兩端點皆未提供股數/價格（v7 keys: {sorted(r.keys())[:8]}…）")
+        req = urllib.request.Request(SPY_NAV_URL, headers=UA)
+        with urllib.request.urlopen(req, timeout=TIMEOUT, context=CTX) as r:
+            h = _parse_navhist(_xlsx_rows(r.read()))
+        if len(h) < 6:
+            raise ValueError("歷史資料不足")
+        if (date.today() - date.fromisoformat(h[-1][0])).days > 7:
+            raise ValueError(f"資料只到 {h[-1][0]}，視為過期")
+        return round(_flow(h, len(h) - 1), 1), f"SPY {h[-6][0]}→{h[-1][0]}"
     except Exception as e:
-        print(f"[WARN] Yahoo QQQ SO: {e}", file=sys.stderr)
+        print(f"[WARN] SPY 資金流: {e}", file=sys.stderr)
         return None, None
-
-    # 讀寫本地歷史（每天一筆，保留 60 天）
-    try:
-        hist = json.load(open(SO_FILE, encoding="utf-8"))
-    except Exception:
-        hist = []
-    today = date.today().isoformat()
-    hist = [h for h in hist if h["date"] != today]
-    hist.append({"date": today, "so": so, "px": px})
-    hist = sorted(hist, key=lambda h: h["date"])[-60:]
-    with open(SO_FILE, "w", encoding="utf-8") as f:
-        json.dump(hist, f)
-
-    # 找 5–9 天前最近的一筆當比較基準（涵蓋週末）
-    base = None
-    for h in reversed(hist[:-1]):
-        gap = (date.today() - date.fromisoformat(h["date"])).days
-        if 5 <= gap <= 9:
-            base = h
-            break
-    if base is None:
-        print(f"[INFO] QQQ 股數歷史累積中（{len(hist)} 天），滿一週後開始輸出流量", file=sys.stderr)
-        return None, "accumulating"
-    if len(hist) >= 10 and len({h["so"] for h in hist[-10:]}) == 1:
-        print("[WARN] Yahoo 的 QQQ 流通股數連續 10 筆未變，視為停更，不輸出流量", file=sys.stderr)
-        return None, "stale"
-    flow_b = (so - base["so"]) * px / 1e9
-    return round(flow_b, 1), f"QQQ SO {base['date']}→{today}"
 
 # ── 6. 交易台進階指標 ───────────────────────────────────────────
 def _yahoo_chart(symbol, rng="6mo"):
@@ -651,7 +646,7 @@ def collect_and_alert():
     tga_b, tga_date = tga_latest()
     ndx_dev, ndx_d  = ndx_deviation()
     pc, pc_src      = cboe_equity_pc()
-    etf_b, etf_src  = qqq_weekly_flow()
+    etf_b, etf_src  = etf_weekly_flow()
     srf_b, _        = fred_latest("RPONTSYD")     # SRF 常備回購使用量（十億美元）
     sofr99, _       = fred_latest("SOFR99")       # SOFR 第99百分位（%）
     nlq_t, nlq_d13  = netliq_now_and_change()
