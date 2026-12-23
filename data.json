@@ -1,30 +1,30 @@
 {
-  "date": "2026-12-22",
+  "date": "2026-12-23",
   "res": 2.996,
   "res_asof": "2026-12-16",
-  "tga": 902,
-  "tga_asof": "2026-12-18",
+  "tga": 916,
+  "tga_asof": "2026-12-21",
   "rrp": 0,
   "sofr_iorb": 2,
-  "hy": 357,
-  "ndx": 0.3,
-  "ndx_asof": "2026-12-21",
+  "hy": 358,
+  "ndx": -0.8,
+  "ndx_asof": "2026-12-22",
   "pc": 0.57,
   "pc_src": "cboe-daily-page",
-  "etf": 26.6,
-  "etf_src": "SPY 2026-12-14→2026-12-21",
+  "etf": 19.1,
+  "etf_src": "SPY 2026-12-15→2026-12-22",
   "srf": 0,
-  "s99": 9,
+  "s99": 10,
   "nlq": 5.56,
   "nlqd": 15,
-  "move": 86.88,
-  "vixr": 0.87,
+  "move": 84.33,
+  "vixr": 0.83,
   "rsp": 0.295,
   "rsp_sig": "g",
-  "exit": 32,
+  "exit": 30,
   "monthly": {
     "period": "2026-11",
-    "last_obs": "2026-12-21",
+    "last_obs": "2026-12-22",
     "lights": [
       {
         "k": "ma10",
@@ -37,9 +37,9 @@
       {
         "k": "hy",
         "name": "高收益債利差",
-        "asof": "2026-12-21",
+        "asof": "2026-12-22",
         "state": "y",
-        "text": "357 bp（近一年高點 391）",
+        "text": "358 bp（近一年高點 391）",
         "rule": "高於 500 bp"
       },
       {
@@ -64,7 +64,7 @@
     "verdict": "y",
     "action": "暫停加碼",
     "rebuy": false,
-    "hy_retreat": 8.7,
+    "hy_retreat": 8.4,
     "taiex": {
       "month": "2026-11",
       "close": 41119.55,
@@ -77,7 +77,7 @@
       "close": 7344.73,
       "ma": 7344.8,
       "dev": -0.001,
-      "last_obs": "2026-12-21"
+      "last_obs": "2026-12-22"
     },
     "claims": 187.0,
     "margin": {
