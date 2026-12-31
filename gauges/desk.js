@@ -1,6 +1,10 @@
 /* 投資總判斷：把五儀表、四大走勢、象限、美元反轉、AI 供應鏈合成一個結論。
-   能自動抓的用 data.json、macro.json、signals.json、../data.json 即時判讀；其餘讀 desk.json（人工查證的燈號，過期就變灰、不計入）。
+   能自動抓的用 data.json、macro.json、signals.json、../data.json 即時判讀；其餘讀 desk.json（Claude 每週查證的燈號，過期就變灰、不計入）。
    五儀表的燈直接沿用 gauges.js 的 DEF，所以兩頁不會互相矛盾。 */
+const SRC = {   // 需要標明出處的自動來源
+  global:["OECD 綜合領先指標","https://www.oecd.org/en/data/indicators/composite-leading-indicator-cli.html"], capex:["美國 SEC 財報資料","https://www.sec.gov/search-filings/edgar-application-programming-interfaces"],
+  aicredit:["irates.today（DTCC 公開成交）","https://irates.today/capex.html"], h100:["GetDeploying（CC BY 4.0）","https://getdeploying.com/dataset/gpu-prices"]
+};
 const PT = {g:1, y:0, r:-1};
 const REV = {g:"已亮", y:"接近", r:"未亮"};          // 美元反轉清單：這裡的顏色只代表「反轉訊號亮了沒」
 const avg = a => { const v = a.filter(has); return v.length*2>=a.length && v.length ? v.reduce((x,y)=>x+y,0)/v.length : null; };
@@ -56,8 +60,13 @@ function autoItems(S, M, W, G){
   use("cot",21,x => { const r=x.hi>0?x.v/x.hi:0; return {c:r<.5?"g":r<.85?"y":"r", v:`法人淨多單占未平倉 ${fmt(x.v,1)}%，半年高點 ${fmt(x.hi,1)}%`}; });
   use("tsmc",80,x => ({c:x.yoy>20?"g":x.yoy>=0?"y":"r", v:`${+x.d.slice(5)} 月營收 ${fmt(x.v)} 億元，年增 ${fmt(x.yoy,1)}%`}));
   use("orders",85,x => ({c:x.yoy>20?"g":x.yoy>=0?"y":"r", v:`${+x.d.slice(5)} 月 ${fmt(x.v)} 億美元，年增 ${fmt(x.yoy,1)}%`}));
+  use("global",85,x => ({c:x.v<100&&x.m3<0?"g":x.v<100||x.m3<0?"y":"r", v:`G20 領先指標 ${fmt(x.v,2)}（100 是長期平均）${x.fall?`，已連續下滑 ${x.fall} 個月`:""}`}));
+  use("h100",28,x => ({c:x.m3<-10?"r":x.m1>=0&&x.m3>=0?"g":"y", m1:x.m1, m3:x.m3, v:`雲端業者牌價中位數每小時 ${fmt(x.v,2)} 美元，四週 ${pc(x.m1)}，一季 ${pc(x.m3)}`}));
+  use("capex",150,x => ({c:x.v>=100?"r":x.v>=70?"y":"g", v:`五大雲端近四季花掉營運現金流的 ${fmt(x.v)}%，一年前是 ${fmt(x.ago)}%；${Object.entries(x.by).filter(e=>e[1]>=100).map(e=>`${e[0]} ${e[1]}%`).join("、")||"沒有一家超過 100%"}`}));
+  use("aicredit",30,x => { const f=[["oracle","Oracle",150,300],["coreweave","CoreWeave",600,1000]].filter(k => days(x[k[0]].d)<=45), lv=f.map(([k,,y,r]) => x[k].v>r?2:x[k].v>y?1:0);
+    return {c:"gyr"[Math.max(...lv)], v:`五年期違約保險：${f.map(([k,n]) => `${n} ${fmt(x[k].v)}bp（${+x[k].d.slice(5,7)}/${+x[k].d.slice(8)} 成交${x[k].ago?`，三個月前 ${fmt(x[k].ago)}`:""}）`).join("、")}`}; });
   if (N.fed && S.y2) use("fed",10,x => { const gap=S.y2.val-x.v; return {c:x.m3>0?"r":x.m3<0||gap<0?"g":"y", v:`利率上限 ${fmt(x.v,2)}%，三個月${x.m3?(x.m3>0?"升 ":"降 ")+Math.round(Math.abs(x.m3)*100)+"bp":"沒動"}；2 年期比它${gap>=0?"高":"低"} ${Math.round(Math.abs(gap)*100)}bp`}; });
-  Object.values(o).forEach(x => x.auto = true);
+  Object.entries(o).forEach(([k,x]) => { x.auto = true; if (SRC[k] && N[k]) [x.src, x.url] = SRC[k]; });
   return o;
 }
 
@@ -86,7 +95,7 @@ function analyzeDesk(D, M, W, china, G){
   const T = {};
   THEMES.forEach(t => { const s = avg(t.ids.map(p)); T[t.id] = {s, c:s==null?null:s>=.7?"g":s<=-.4?"r":"y"}; });
   T.dollar.c = I.dxy.c==null ? null : I.dxy.c==="r" ? (top==="yes"?"y":"r") : I.dxy.c;
-  const dem = avg(AI_DEMAND.map(p)), lead = avg(AI_LEAD.map(p));
+  const dem = avg(AI_DEMAND.map(p)), lv = AI_LEAD.map(p), lead = lv.filter(has).length>=4 ? avg(lv) : null;   // 先行訊號少於四個就不表態，免得缺資料時誤判成好轉
   T.ai = {s:T.ai.s, dem, lead, split:dem!=null&&lead!=null&&dem>.5&&lead<=0, c:dem==null||lead==null?null:lead<=-.5||(lead<0&&dem<0)?"r":lead>.3&&dem>0?"g":"y"};
   const cs = THEMES.map(t => T[t.id].c), ok = cs.filter(Boolean).length, sum = cs.reduce((a,c)=>a+(c?PT[c]:0),0);
 
@@ -132,7 +141,7 @@ function positions({S, I, T, top, near, sum, st, china}, W){
 }
 
 /* 先行訊號裡不是綠燈的，挑最重要的三個 */
-const leadBad = I => { const n = {sox:"半導體股大幅落後大盤", aicredit:"AI 融資成本上升", ddr5:"記憶體現貨走弱", h100:"租賃價格分歧", eps:"獲利預估存疑", capex:"資本支出吃掉大部分現金流"};
+const leadBad = I => { const n = {sox:"半導體股大幅落後大盤", aicredit:"AI 融資成本上升", ddr5:"記憶體現貨走弱", h100:"H100 租金漲勢停頓", eps:"獲利預估存疑", capex:"資本支出吃掉大部分現金流"};
   return Object.keys(n).filter(k => I[k].c && I[k].c!=="g").sort((a,b) => PT[I[a].c]-PT[I[b].c]).slice(0,3).map(k => n[k]).join("、"); };
 /* 各來源互相矛盾時怎麼裁決 */
 function conflicts({I, T, q, S}){
@@ -141,7 +150,7 @@ function conflicts({I, T, q, S}){
   if (I.vix.c==="g" && (T.credit.c!=="g" || q?.r<-20)) add(`VIX 只有 ${I.vix.v}，股市很平靜`, `${I.ccc.c==="r"?"低評級債的利差已到紅燈":I.ccc.c==="y"?"低評級債已有裂縫":"信用利差在警戒區"}${q&&q.r<0?`，風險偏好 ${fmt(q.r,1)} 分`:""}`, "相信信用市場。債券的錢通常比股市先收手。");
   if (T.ai.split) add("台積電、韓國出口、外銷訂單都是綠燈", leadBad(I), "訂單反映的是已經決定的事，融資和現貨價反映接下來的事。以後者決定要不要加碼。");
   if (S.oil && DEF.find(d=>d.id==="oil").judge(S.oil).c==="g" && I.oil.q<-5 && I.crack.c==="r") add("五儀表把油價下跌當成綠燈（成本減輕）", "煉油裂解價差是紅燈", "煉油利潤也不好，油價下跌比較像需求轉弱，所以這裡改列黃燈。");
-  if (I.h100.was==="g" && I.h100.c==="y") add("燈號圖把 H100 租賃價格列為綠燈", "Ornn 指數一個月跌 14%，Silicon Data 卻漲 3.6%", "兩個指數方向相反，還不能算健康，先降為黃燈。");
+  if (I.h100.m1<0 && I.h100.m3>0) add(`H100 租金一季漲 ${fmt(I.h100.m3,1)}%`, `最近四週跌 ${fmt(-I.h100.m1,1)}%`, "一季的漲勢還在，但最近停了。先列黃燈，一季變化也轉負再當成算力過剩。");
   return o;
 }
 
@@ -160,7 +169,7 @@ function deskPts(A){
   out.push([up?"繼續看好的條件":"變好的條件", up?"美元維持弱勢、信用利差不擴大。兩個都在，就不必急著下車。":"Fed 停止升息、美元跌破 50 日均線，兩個一起出現，就可以把錢移回股票和長債。"]);
   out.push(["變壞的條件", I.hy.c==="r" ? "高收益債利差已經超過 500bp。如果繼續擴大，就再降一級部位。" : `高收益債利差升破 500bp，或 AI 的訂單也開始轉弱。任一個出現，就${st==="防守"?"再降一級部位":up?"先降回中性":"轉為防守"}。`]);
   const man = Object.keys(TITLE).filter(k => I[k].c && !I[k].auto).length, off = Object.keys(TITLE).filter(k => !I[k].c).length;
-  out.push(["我可能看錯的地方", `${man?`有 ${man} 項還不能自動更新，用的是人工燈號，過期會變灰。`:""}${off?`目前有 ${off} 項沒有有效資料，沒有計入。`:""}部位表是規則推出來的，不知道你的持股、年限和稅務。`]);
+  out.push(["我可能看錯的地方", `${man?`有 ${man} 項不是自動數據，用的是 Claude 查證過的燈號，過期會變灰。`:""}${off?`目前有 ${off} 項沒有有效資料，沒有計入。`:""}部位表是規則推出來的，不知道你的持股、年限和稅務。`]);
   return out;
 }
 const corner4 = q => `景氣${q.g>=0?"好":"弱"}、${q.r>=0?(q.g>=0?"敢冒險":"仍敢冒險"):(q.g>=0?"但避險":"轉避險")}`;

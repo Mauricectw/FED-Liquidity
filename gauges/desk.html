@@ -65,7 +65,7 @@
 
   <footer class="foot">
     <p><b>判斷怎麼來：</b>五個面向各自平均出一盞燈（綠 +1、黃 0、紅 −1），加總小於 0 偏守、−3 以下防守、大於 0 偏多、+3 以上進攻。加總為 0 但象限落在左下角時，也算偏守。文字由 Claude 寫好的規則產生，會跟著數據自動更換。</p>
-    <p><b>更新方式：</b>標「自動」的指標隨報價和官方數據更新，來源是 Yahoo Finance、FRED、美國 CFTC、證交所、經濟部統計處。標「人工」的沒有免費的自動來源，附連結的是查到的報導數字，其餘只有燈號；每一項都有期限，過期會變灰並停止計分。</p>
+    <p><b>更新方式：</b>標「自動」的指標隨報價和官方數據更新，來源是 Yahoo Finance、FRED、美國 CFTC、證交所、經濟部統計處、OECD、美國 SEC、irates.today（由 DTCC 公開成交整理）、GetDeploying（GPU rental price history，CC BY 4.0，本頁取每週中位數計算漲跌）。標「每週查證」的四項（科技股獲利預估、本益比、DDR5、韓國出口）沒有允許自動抓取的免費來源，由 Claude 每週查報導更新並附連結；過期會變灰並停止計分。</p>
     <p><b>門檻：</b>和五儀表相同的指標直接沿用五儀表的燈，只有原油例外：五儀表看成本，這裡看需求。其他門檻寫在 desk.js，都是自訂的經驗值，不是公認標準。</p>
     <p>本頁只是市場觀察框架，不構成任何投資建議。</p>
   </footer>
@@ -78,7 +78,7 @@
 <script>
 let RAW = null;
 const CLS = {"加碼":"up","續抱":"up","減碼":"dn","出清":"dn","中性":""};
-const srcOf = x => x.auto ? `自動，${x.d||""}` : x.old ? `人工燈號已過期（${x.d}），不計分` : x.d ? `人工，${x.d}${x.src?`，<a href="${x.url}" rel="noopener">${x.src}</a>`:"，取自當日燈號圖"}` : "沒有資料";
+const srcOf = x => x.auto ? `自動，${x.d||""}${x.src?`，<a href="${x.url}" rel="noopener">${x.src}</a>`:""}` : x.old ? `查證的燈號已過期（${x.d}），不計分` : x.d ? `每週查證，${x.d}${x.src?`，<a href="${x.url}" rel="noopener">${x.src}</a>`:"，取自當日燈號圖"}` : "沒有資料";
 const row = (name, x, rev) => `<li class="${x.c?"":"off"}">${rev?`<span class="rv ${x.c||""}">${REV[x.c]||"—"}</span>`:`<span class="pill ${x.c||""}">${LBL[x.c]||"未計入"}</span>`}<div><b>${name}</b>${x.v?`<span class="v">${x.v}</span>`:""}<small>${srcOf(x)}${x.skip?"。列出但不計入：全球轉弱時資金常躲進美元，不一定會讓美元反轉":""}</small></div></li>`;
 
 function quad(Q){

@@ -4,10 +4,11 @@
 fetch_signals.py — 投資總判斷頁的補充數據（GitHub Actions 排程執行，接在 fetch_gauges.py 之後）
 
 寫出同目錄的 signals.json。這裡只放數字，燈號門檻在 desk.js。
-來源：Yahoo Finance、FRED、美國 CFTC 公開報告 API、證交所 OpenAPI、經濟部統計處開放資料。
+來源：Yahoo Finance、FRED、美國 CFTC 公開報告 API、證交所 OpenAPI、經濟部統計處開放資料、OECD、美國 SEC、
+irates.today（DTCC 公開成交，註明出處可用）、GetDeploying（CC BY 4.0）。
 某項抓不到就沿用上一版；desk.js 會依日期判斷是否過期。僅用標準函式庫。
 """
-import csv, io, json, math, os, statistics, sys, urllib.parse
+import csv, io, json, math, os, statistics, sys, time, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from fetch_gauges import http_get, fred_api, MONTH
@@ -22,6 +23,24 @@ COT_URL = "https://publicreporting.cftc.gov/resource/gpe5-46if.json?" + urllib.p
     {"cftc_contract_market_code": "098662", "$order": "report_date_as_yyyy_mm_dd DESC", "$limit": "26"})
 TWSE_URL = "https://openapi.twse.com.tw/v1/opendata/t187ap05_L"
 MOEA_URL = "https://service.moea.gov.tw/EE520/opendata/" + urllib.parse.quote("經濟部統計處_外銷訂單_電子產品.csv")
+
+OECD_URL = ("https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES@DF_CLI,/G20.M.LI.IX._Z.AA.IX._Z.H?startPeriod="
+            "{}&dimensionAtObservation=AllDimensions&format=csvfile")
+H100_URL = "https://getdeploying.com/dataset/gpu-prices/nvidia-h100.csv"
+CDS_URL = "https://irates.today/name/{}.csv"
+SEC_URL = "https://data.sec.gov/api/xbrl/companyconcept/CIK{:010d}/us-gaap/{}.json"
+PPE, OCF = "PaymentsToAcquirePropertyPlantAndEquipment", "NetCashProvidedByUsedInOperatingActivities"
+CLOUD = {"Microsoft": (789019, PPE), "Alphabet": (1652044, PPE), "Amazon": (1018724, "PaymentsToAcquireProductiveAssets"),
+         "Meta": (1326801, PPE), "Oracle": (1341439, PPE)}
+
+def get(url):
+    """新來源一律用一般名稱表明是自動程式，不冒充瀏覽器，也不帶個人資料"""
+    req = urllib.request.Request(url, headers={"User-Agent": "market-dashboard/1.0"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return r.read().decode("utf-8", errors="replace")
+
+def day(d, n=0):
+    return (datetime.strptime(d, "%Y-%m-%d") + timedelta(days=n)).strftime("%Y-%m-%d")
 
 def yahoo(sym):
     r = json.loads(http_get("https://query1.finance.yahoo.com/v8/finance/chart/" + urllib.parse.quote(sym)
@@ -57,6 +76,55 @@ def parse_moea(txt):
             m[roc_month(r[2])] = float(r[3])
     last = max(m); ago = f"{int(last[:4]) - 1}{last[4:]}"
     return {"d": last, "yoy": round((m[last] / m[ago] - 1) * 100, 1), "v": round(m[last] / 100)}   # 百萬 → 億美元
+
+def parse_cli(txt):
+    """OECD 綜合領先指標（G20）。100 是長期平均；fall 是連續下滑幾個月"""
+    m = {r["TIME_PERIOD"]: float(r["OBS_VALUE"]) for r in csv.DictReader(io.StringIO(txt)) if r.get("OBS_VALUE")}
+    v = [m[k] for k in sorted(m)]; fall = 0
+    while fall < len(v) - 1 and v[-1 - fall] < v[-2 - fall]: fall += 1
+    return {"d": max(m), "v": round(v[-1], 2), "m3": round(v[-1] - v[-4], 2), "fall": fall}
+
+def parse_h100(txt, today):
+    """各家雲端隨選牌價的中位數。本週還會變動，只用已經結束的週"""
+    def pick(kind):
+        return {r["date"]: float(r["provider_median_price"]) for r in csv.DictReader(io.StringIO(txt))
+                if r["billing_type"] == kind and r["provider_median_price"] and day(r["date"], 7) <= today}
+    s = pick("ON_DEMAND"); spot = pick("SPOT"); last = max(s)
+    pc = lambda x, w: round((x[last] / x[day(last, -7 * w)] - 1) * 100, 1)
+    return {"d": last, "v": round(s[last], 2), "m1": pc(s, 4), "m3": pc(s, 13), "spot": round(spot[last], 2) if last in spot else None}
+
+def parse_cds(txt):
+    """五年期違約保險的實際成交。沒有成交的日子是空白，所以要帶著日期看"""
+    s = {r[0]: float(r[1]) for r in csv.reader(io.StringIO(txt)) if len(r) > 1 and r[0][:2] == "20" and r[1]}
+    last = max(s); old = [d for d in s if d <= day(last, -90)]
+    return {"d": last, "v": round(s[last]), "ago": round(s[max(old)]) if old else None}
+
+def ttm(rows, upto="9999"):
+    """近四季合計。10-Q 的現金流是年初至今累計：上一整年 ＋ 今年累計 − 去年同期累計"""
+    m = {}
+    for r in sorted(rows, key=lambda r: r["filed"]):
+        if r["end"] <= upto: m[(r["start"], r["end"])] = r["val"]
+    span = lambda k: (datetime.strptime(k[1], "%Y-%m-%d") - datetime.strptime(k[0], "%Y-%m-%d")).days
+    year = [k for k in m if 350 <= span(k) <= 380]
+    end = max(k[1] for k in m); full = [k for k in year if k[1] == end]
+    if full: return end, m[full[0]]
+    fy = max(year, key=lambda k: k[1])
+    now = (day(fy[1], 1), end)
+    ago = [k for k in m if k[0] == fy[0] and abs(span(k) - span(now)) <= 5]
+    return end, m[fy] + m[now] - m[ago[0]]
+
+def capex():
+    now, old, ends, by = [0, 0], [0, 0], [], {}
+    for name, (cik, tag) in CLOUD.items():
+        pair, prev = [], []
+        for t in (tag, OCF):
+            rows = json.loads(get(SEC_URL.format(cik, t)))["units"]["USD"]; time.sleep(.2)
+            end, v = ttm(rows); pair.append((end, v)); prev.append(ttm(rows, day(end, -350))[1])
+        if pair[0][0] != pair[1][0]: raise ValueError(f"{name} 兩個欄位的期間不同")
+        ends.append(pair[0][0]); by[name] = round(pair[0][1] / pair[1][1] * 100)
+        for i in (0, 1): now[i] += pair[i][1]; old[i] += prev[i]
+    return {"d": min(ends), "v": round(now[0] / now[1] * 100), "ago": round(old[0] / old[1] * 100),
+            "usd": round(now[0] / 1e8), "by": by}
 
 def align(days, *series):
     """對齊到同一組交易日，缺的沿用前一筆；開頭還沒有資料的日子捨去"""
@@ -145,6 +213,17 @@ def build(prev):
     slow("cot", lambda d: d >= (now - timedelta(days=9)).strftime("%Y-%m-%d"), lambda: parse_cot(json.loads(http_get(COT_URL, retries=2, timeout=20))))
     slow("tsmc", lambda d: d >= last_month, lambda: parse_twse(json.loads(http_get(TWSE_URL, retries=2, timeout=40))))
     slow("orders", lambda d: d >= last_month, lambda: parse_moea(http_get(MOEA_URL, retries=2, timeout=30)))
+    today = now.strftime("%Y-%m-%d")
+    def daily(key, f):   # 更新不頻繁的外部來源：成功後當天不再抓
+        def g(): return {**f(), "chk": today}
+        if items.get(key, {}).get("chk") != today: slow(key, lambda d: False, g)
+    daily("global", lambda: parse_cli(get(OECD_URL.format(f"{now.year - 2}-01"))))
+    daily("h100", lambda: parse_h100(get(H100_URL), today))
+    def f_cds():
+        o = {k: parse_cds(get(CDS_URL.format(k))) for k in ("oracle", "coreweave")}
+        return {"d": max(x["d"] for x in o.values()), **o}
+    daily("aicredit", f_cds)
+    daily("capex", capex)
 
     quad = prev.get("quad", [])
     try: quad = quadrant(P)
