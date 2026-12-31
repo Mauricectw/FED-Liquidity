@@ -20,6 +20,7 @@ from datetime import datetime, timezone
 
 OUT_FILE   = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data.json")
 MACRO_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "macro.json")
+CHINA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "china.json")
 TIMEOUT  = 30
 CTX      = ssl.create_default_context()
 UA       = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -133,6 +134,58 @@ def build_macro():
         json.dump({"series": out}, f, ensure_ascii=False, separators=(",", ":"))
     print(f"[OK] 筆記歷史圖 {len(out)}/{len(MACRO)} 項 → {MACRO_FILE}")
 
+# 中國持有美債：美國財政部 TIC 表 5（月資料，單位十億美元，約晚兩個月公布）。
+# 表只列最近 13 個月，所以每次把新月份併進 china.json，歷史會越存越長。
+TIC_URL = "https://ticdata.treasury.gov/resource-center/data-chart-center/tic/Documents/slt_table5.txt"
+TIC_ROWS = {"China, Mainland": "china", "Belgium": "belgium", "Grand Total": "total",
+            "Of Which: Foreign Official": "official"}
+CUSTODY_ID = "WMTSECL1"   # FRED 週資料：Fed 替外國央行託管的美債（百萬美元）
+
+def parse_tic(txt):
+    months, rows = None, {}
+    for line in txt.splitlines():
+        cells = [c.strip() for c in line.split("\t")]
+        if not cells or not cells[0]:
+            if months and rows:
+                break   # 資料表後的空行＝表格結束，後面是註腳
+            continue
+        if cells[0] == "Country":
+            months = [c for c in cells[1:] if c]
+            continue
+        if months and cells[0] in TIC_ROWS:
+            vals = cells[1:1 + len(months)]
+            rows[TIC_ROWS[cells[0]]] = {m: float(v.replace(",", "")) for m, v in zip(months, vals) if v}
+    if not months or "china" not in rows:
+        raise ValueError("TIC 表格式改變，找不到 Country 標題列或 China, Mainland")
+    return rows
+
+def build_china():
+    try:
+        with open(CHINA_FILE, encoding="utf-8") as f:
+            prev = json.load(f)
+    except Exception:
+        prev = {}
+    out = dict(prev)
+    try:
+        rows = parse_tic(http_get(TIC_URL, retries=2, timeout=20))
+        hist = {r["m"]: r for r in prev.get("monthly", [])}
+        for m, v in rows["china"].items():
+            hist[m] = {"m": m, **{k: rows[k].get(m) for k in TIC_ROWS.values() if k in rows}}
+        out["monthly"] = [hist[m] for m in sorted(hist)]
+        out["source"] = "U.S. Treasury TIC Table 5"
+    except Exception as e:
+        print(f"[WARN] TIC 中國持債: {e}", file=sys.stderr)
+    try:
+        pts = fred_series(CUSTODY_ID)[-104:]
+        out["custody"] = {"d": [d for d, _ in pts], "v": [round(v / 1000, 1) for _, v in pts]}   # 換成十億美元
+    except Exception as e:
+        print(f"[WARN] FRED {CUSTODY_ID}: {e}", file=sys.stderr)
+    if not out or out == prev:
+        return
+    with open(CHINA_FILE, "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+    print(f"[OK] 中國持債 {len(out.get('monthly', []))} 個月、Fed 託管 {len(out.get('custody', {}).get('d', []))} 週 → {CHINA_FILE}")
+
 def summarize(key, pts):
     if key == "y10" and pts and pts[-1][1] > 20:   # 舊版 ^TNX 以 ×10 報價
         pts = [(d, v / 10) for d, v in pts]
@@ -184,6 +237,7 @@ def main():
         json.dump(out, f, ensure_ascii=False, indent=1)
     print(f"[OK] {ok}/{len(SERIES)} 項更新 → {OUT_FILE}")
     build_macro()
+    build_china()
 
 if __name__ == "__main__":
     main()

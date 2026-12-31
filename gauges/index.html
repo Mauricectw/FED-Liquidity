@@ -123,6 +123,16 @@ body{margin:0}
 .card.neutral{border-top-color:var(--accent)}
 .stage{display:grid;gap:4px;font-size:14px;background:var(--inset);border-radius:8px;padding:10px 12px}
 .stage b{color:var(--accent)}
+.cn-cond{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:14px}
+.cn-cond li{display:flex;gap:8px;align-items:baseline}
+.cn-cond i{font-style:normal;font-weight:700;min-width:1.2em}
+.cn-cond .ok{color:var(--r)} .cn-cond .no{color:var(--muted)}
+.tbl-wrap{overflow-x:auto}
+.cn-tbl{font-size:13.5px}
+.cn-tbl th,.cn-tbl td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.cn-tbl th:first-child,.cn-tbl td:first-child{text-align:left}
+.cn-chart text{font-size:11px;fill:var(--muted)}
+
 .rules{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .rl{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--inset)}
 .rl .pill{min-width:56px;text-align:center}
@@ -199,6 +209,28 @@ body{margin:0}
         <p class="read">實質利率 = 名目殖利率 − 通膨預期。TIPS 殖利率往上噴，黃金通常要倒大楣；往下掉，黃金容易噴出。</p>
         <a class="more" href="notes.html#real-rate">實質利率的兩種劇本 →</a><p class="src"></p></article>
     </div>
+  </section>
+
+  <section class="sect" aria-labelledby="h-cn">
+    <div class="sect-hd"><h2 id="h-cn">中國撤離美元警示燈</h2><p>Brad 的規則：美元強勢，加上中國持有的美債降到 3,600 億美元以下亮黃燈，降到 3,300 億美元以下亮紅燈，當作中國鎖國、全球避險，需要出清台股的訊號。這盞燈獨立看，不算進上面五儀表的總分。</p></div>
+    <div class="cards">
+      <article class="card" id="cn-card"><div class="card-hd"><div><h3>警示燈</h3><div class="role">美元強勢 ＋ 中國減持美債</div></div><span class="pill" id="cn-pill">—</span></div>
+        <ul class="cn-cond" id="cn-cond"></ul>
+        <p class="read" id="cn-read"></p>
+        <a class="more" href="notes.html#china-ust">為什麼看中國持有的美債 →</a></article>
+      <article class="card neutral"><div class="card-hd"><div><h3>中國持有美債</h3><div class="role">月資料，約晚兩個月公布</div></div></div>
+        <div class="fig"><span class="v num" id="cn-v">—</span><span class="d num" id="cn-d"></span></div>
+        <div id="cn-chart"></div>
+        <p class="src" id="cn-src"></p></article>
+      <article class="card neutral"><div class="card-hd"><div><h3>外國央行存在 Fed 的美債</h3><div class="role">週資料，所有國家合計</div></div></div>
+        <div class="fig"><span class="v num" id="cu-v">—</span><span class="d num" id="cu-d">等下次自動更新後顯示</span></div>
+        <div id="cu-s"></div>
+        <p class="read">中國的月資料出得慢。這條每週公布，可以早一點看到外國央行整體是不是在把美債拿出來賣。不分國家，只能當作方向參考。</p>
+        <p class="src" id="cu-src"></p></article>
+    </div>
+    <div class="box"><h2>每月增減</h2>
+      <p class="hint">「中國＋比利時」：中國有一部分美債託管在比利時的清算機構，只看中國會低估。殖利率上升時債券市值會縮水，所以持有量下降不一定代表在賣。</p>
+      <div class="tbl-wrap"><table class="cn-tbl" id="cn-tbl"></table></div></div>
   </section>
 
   <section class="box" aria-labelledby="h-rules">
@@ -659,12 +691,84 @@ function render(){
   renderLearn();
 }
 
+/* ───── 中國撤離美元警示燈 ───── */
+const CN = {dxyLevel:100, dxyRise:1, yellow:3600, red:3300};   // 門檻（億美元）；要調整改這裡
+let CHINA = null;
+const yi = b => b==null ? null : Math.round(b*10);   // 十億美元 → 億美元
+const fmtYi = v => v==null ? "—" : v.toLocaleString("zh-TW")+" 億";
+// 持債減少＝警訊，用紅色；增加用綠色（和其他卡片的漲跌顏色相反）
+const cnCls = v => v==null?"":v<0?"up":v>0?"dn":"";
+function cnChart(rows){
+  if (rows.length<2) return "";
+  const W=300,H=150,L=40,R=6,T=8,B=20;
+  const a=rows.map(r=>yi(r.china)), b=rows.map(r=>r.belgium!=null?yi(r.china+r.belgium):null);
+  const all=[...a,...b.filter(v=>v!=null),CN.red,CN.yellow];
+  const lo=Math.floor(Math.min(...all)/2000)*2000, hi=Math.ceil(Math.max(...all)/2000)*2000;
+  const x=i=>L+i*(W-L-R)/(rows.length-1), y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+  const line=(vs,c,w)=>{const d=vs.map((v,i)=>v==null?"":(i&&vs[i-1]!=null?"L":"M")+x(i).toFixed(1)+" "+y(v).toFixed(1)).join("");return `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"/>`;};
+  let g="";
+  for(let v=lo;v<=hi;v+=2000) g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-4}" y="${y(v)+4}" text-anchor="end">${v.toLocaleString()}</text>`;
+  [[CN.yellow,"var(--y)","黃燈 3,600",-4],[CN.red,"var(--r)","紅燈 3,300",12]].forEach(([v,c,t,dy])=>{g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${c}" stroke-dasharray="4 3"/><text x="${W-R}" y="${y(v)+dy}" text-anchor="end" style="fill:${c}">${t}</text>`;});
+  g+=`<text x="${L}" y="${H-4}">${rows[0].m}</text><text x="${W-R}" y="${H-4}" text-anchor="end">${rows[rows.length-1].m}</text>`;
+  return `<svg class="cn-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="中國持有美債走勢">${g}${line(b,"var(--muted)",1.3)}${line(a,"var(--accent)",2)}</svg>
+  <p class="src"><span style="color:var(--accent)">━</span> 中國　<span style="color:var(--muted)">━</span> 中國＋比利時　單位：億美元</p>`;
+}
+function renderChina(){
+  if (!CHINA || !CHINA.monthly || !CHINA.monthly.length) return;
+  const rows=CHINA.monthly, last=rows[rows.length-1], prev=rows[rows.length-2];
+  const cn=yi(last.china), d1=prev?cn-yi(prev.china):null;
+  document.getElementById("cn-v").textContent=fmtYi(cn);
+  document.getElementById("cn-d").innerHTML=`${last.m} 底　較上月 <span class="${cnCls(d1)}">${d1==null?"—":(d1>0?"+":"")+d1.toLocaleString()+" 億"}</span>`;
+  document.getElementById("cn-chart").innerHTML=cnChart(rows);
+  document.getElementById("cn-src").textContent=`${CHINA.source||""}（${rows.length} 個月）`;
+  const t=document.getElementById("cn-tbl");
+  t.innerHTML=`<tr><th>月份</th><th>中國</th><th>月增減</th><th>增減%</th><th>中國＋比利時</th></tr>`+
+    rows.slice().reverse().map((r,i,a)=>{const p=a[i+1];const c=yi(r.china),dd=p?c-yi(p.china):null,pc=p?(r.china/p.china-1)*100:null;
+      return `<tr><td>${r.m}</td><td>${c.toLocaleString()}</td><td class="${cnCls(dd)}">${dd==null?"—":(dd>0?"+":"")+dd.toLocaleString()}</td><td class="${cnCls(pc)}">${pc==null?"—":(pc>0?"+":"")+pc.toFixed(1)+"%"}</td><td>${r.belgium!=null?yi(r.china+r.belgium).toLocaleString():"—"}</td></tr>`;}).join("")+
+    `<tr><td colspan="5" class="src" style="text-align:left">單位：億美元，月底持有量。資料：美國財政部 TIC 表 5。</td></tr>`;
+
+  const cu=CHINA.custody;
+  if (cu && cu.v && cu.v.length){
+    const n=cu.v.length, v=cu.v[n-1], w4=n>4?cu.v[n-5]:null, dd=w4==null?null:yi(v)-yi(w4);
+    document.getElementById("cu-v").textContent=fmtYi(yi(v));
+    document.getElementById("cu-d").innerHTML=`${cu.d[n-1]}　近四週 <span class="${cnCls(dd)}">${dd==null?"—":(dd>0?"+":"")+dd.toLocaleString()+" 億"}</span>`;
+    document.getElementById("cu-s").innerHTML=spark(cu.v.slice(-26));
+    document.getElementById("cu-src").textContent="FRED WMTSECL1（Fed H.4.1）近半年走勢";
+  }
+
+  const dx=DATA?.series?.dxy;
+  const c1=dx?dx.val>CN.dxyLevel:false, c2=dx?(dx.chg_1m??0)>CN.dxyRise:false;
+  const dollar=c1&&c2;
+  const c=dollar&&cn<CN.red?"r":dollar&&cn<=CN.yellow?"y":"g";
+  // 近六個月平均每月減少多少，推估還要幾個月碰到門檻
+  const back=rows[Math.max(0,rows.length-7)], mo=rows.length-1-rows.indexOf(back);
+  const pace=mo?(cn-yi(back.china))/mo:0;
+  const eta=th=>cn<=th?"已到":pace<0?`約 ${Math.ceil((cn-th)/-pace)} 個月`:"目前沒有在減少";
+  const ck=(ok,txt)=>`<li><i class="${ok?"ok":"no"}">${ok?"✓":"✗"}</i><span>${txt}</span></li>`;
+  document.getElementById("cn-cond").innerHTML=
+    ck(c1,`美元指數在 ${CN.dxyLevel} 以上（現在 ${dx?fmt(dx.val,1):"—"}）`)+
+    ck(c2,`美元近一個月上漲超過 ${CN.dxyRise}%（現在 ${dx?chgText(dx.chg_1m,"%"):"—"}）`)+
+    ck(cn<=CN.yellow,`中國持債 ≤ ${CN.yellow.toLocaleString()} 億（現在 ${fmtYi(cn)}，照近六個月速度 ${eta(CN.yellow)}）`)+
+    ck(cn<CN.red,`中國持債 < ${CN.red.toLocaleString()} 億（照近六個月速度 ${eta(CN.red)}）`);
+  document.getElementById("cn-card").className="card "+c;
+  const pill=document.getElementById("cn-pill"); pill.className="pill "+c; pill.textContent=LBL[c];
+  document.getElementById("cn-read").textContent=
+    c==="r"?"美元強勢而且中國持債跌破 3,300 億：依規則視為中國撤離美元、全球避險，考慮出清台股。先看 VIX 和台幣有沒有一起轉壞再動作。"
+   :c==="y"?"美元強勢、中國持債逼近 3,600 億：中國可能在賣美債護人民幣。提高警覺，檢查持股風險。"
+   :!dollar?"美元條件沒有成立，就算中國持續減持也不亮燈。中國減持時美元走弱，比較像分散資產，不是資金恐慌撤離。"
+   :`美元強勢，但中國持債還在 ${fmtYi(cn)}，離 3,600 億還有距離。近六個月平均每月${pace<0?"減少":"增加"} ${Math.abs(Math.round(pace)).toLocaleString()} 億。`;
+}
+async function loadChina(){
+  try{ const r=await fetch("china.json?ts="+Date.now(),{cache:"no-store"}); if(r.ok){CHINA=await r.json(); renderChina();} }catch(e){}
+}
+
 async function load(){
   try{
     const r = await fetch("data.json?ts="+Date.now(), {cache:"no-store"});
     if (!r.ok) throw new Error(r.status);
     DATA = await r.json();
     render();
+    loadChina();
   }catch(e){
     document.getElementById("asof").textContent = "讀取 data.json 失敗，請確認 GitHub Pages 已啟用";
   }
