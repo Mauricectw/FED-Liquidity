@@ -30,7 +30,7 @@ jobs:
       - name: Fetch latest quotes
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
-        run: python gauges/fetch_gauges.py
+        run: python gauges/probe.py
 
       - name: Commit updated data
         if: github.ref == 'refs/heads/main'   # 測試分支只抓不提交
