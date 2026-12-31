@@ -32,6 +32,13 @@ jobs:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
         run: python gauges/fetch_gauges.py
 
+      - name: Fetch signals for the verdict page
+        continue-on-error: true   # 補充數據失敗時，五儀表仍照常更新
+        timeout-minutes: 4
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        run: python gauges/fetch_signals.py
+
       - name: Commit updated data
         if: github.ref == 'refs/heads/main'   # 測試分支只抓不提交
         run: |

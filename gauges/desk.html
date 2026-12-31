@@ -14,7 +14,7 @@
 .watch td{vertical-align:top}
 .map2{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:24px;align-items:center}
 .map2 svg{display:block;width:100%;height:auto}
-.map2 text{font-family:var(--sans);font-size:12.5px;fill:var(--muted)}.map2 text.k{fill:var(--ink);font-weight:700}
+.map2 text{font-family:var(--sans);font-size:12.5px;fill:var(--muted);paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round}.map2 text.k{fill:var(--ink);font-weight:700}
 .rows{list-style:none;margin:0;padding:0}
 .rows li{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:4px 12px;padding:10px 0;border-top:1px solid var(--line)}
 .rows li:first-child{border-top:0;padding-top:0}
@@ -65,7 +65,7 @@
 
   <footer class="foot">
     <p><b>判斷怎麼來：</b>五個面向各自平均出一盞燈（綠 +1、黃 0、紅 −1），加總小於 0 偏守、−3 以下防守、大於 0 偏多、+3 以上進攻。加總為 0 但象限落在左下角時，也算偏守。文字由 Claude 寫好的規則產生，會跟著數據自動更換。</p>
-    <p><b>更新方式：</b>標「自動」的指標隨報價和官方數據更新。標「人工」的是 2026/12/31 的燈號，附來源的是查到的報導數字，其餘只有燈號；每一項都有期限，過期會變灰並停止計分。</p>
+    <p><b>更新方式：</b>標「自動」的指標隨報價和官方數據更新，來源是 Yahoo Finance、FRED、美國 CFTC、證交所、經濟部統計處。標「人工」的沒有免費的自動來源，附連結的是查到的報導數字，其餘只有燈號；每一項都有期限，過期會變灰並停止計分。</p>
     <p><b>門檻：</b>和五儀表相同的指標直接沿用五儀表的燈，只有原油例外：五儀表看成本，這裡看需求。其他門檻寫在 desk.js，都是自訂的經驗值，不是公認標準。</p>
     <p>本頁只是市場觀察框架，不構成任何投資建議。</p>
   </footer>
@@ -84,23 +84,23 @@ const row = (name, x, rev) => `<li class="${x.c?"":"off"}">${rev?`<span class="r
 function quad(Q){
   const el = $("quad"), W = 420, H = 380, L = 34, T = 14, w = 372, h = 330, X = v => L+(v+100)/200*w, Y = v => T+(100-v)/200*h;
   if (!Q){ el.innerHTML = ""; $("quad-t").innerHTML = "<p>沒有象限資料。</p>"; return; }
-  const e = Q.pts[Q.pts.length-1], a = Q.pts[0];
+  const e = Q.pts[Q.pts.length-1], a = Q.live ? Q.pts[Math.max(0,Q.pts.length-6)] : Q.pts[0], s0 = Q.pts[0];
   const lab = (x,y,t,an) => `<text x="${x}" y="${y}" text-anchor="${an}">${t}</text>`;
   const cx = e.g>=0?0:-100, cy = e.r>=0?100:0;
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="景氣 ${fmt(e.g,1)} 分，風險偏好 ${fmt(e.r,1)} 分">
     <rect x="${L}" y="${T}" width="${w}" height="${h}" fill="var(--inset)" stroke="var(--line)"/>
     <rect x="${X(cx)}" y="${Y(cy)}" width="${w/2}" height="${h/2}" fill="var(--spark-fill)"/>
     <path d="M${X(0)} ${T}V${T+h}M${L} ${Y(0)}H${L+w}" stroke="var(--muted)" stroke-width="1"/>
-    ${lab(L+10,T+20,"景氣弱、仍敢冒險","start")}${lab(L+w-10,T+20,"景氣好、敢冒險","end")}${lab(L+10,T+h-10,"景氣弱、轉避險","start")}${lab(L+w-10,T+h-10,"景氣好、但避險","end")}
     <text x="${L+w/2}" y="${H-10}" text-anchor="middle">景氣 →</text><text transform="translate(18 ${T+h/2}) rotate(-90)" text-anchor="middle">風險偏好 →</text>
-    <polyline points="${Q.pts.map(p=>X(p.g)+","+Y(p.r)).join(" ")}" fill="none" stroke="var(--accent)" stroke-width="2"/>
-    ${Q.pts.slice(0,-1).map(p=>`<circle cx="${X(p.g)}" cy="${Y(p.r)}" r="4" fill="var(--panel)" stroke="var(--accent)" stroke-width="2"/>`).join("")}
+    <polyline points="${Q.pts.filter((_,i) => !Q.live || (Q.pts.length-1-i)%5===0 || i===0).map(p=>X(p.g)+","+Y(p.r)).join(" ")}" fill="none" stroke="var(--accent)" stroke-width="${Q.live?1.5:2}" stroke-linejoin="round"${Q.live?' opacity=".6"':""}/>
+    ${Q.live?`<circle cx="${X(s0.g)}" cy="${Y(s0.r)}" r="4" fill="var(--panel)" stroke="var(--accent)" stroke-width="2"/><text x="${X(s0.g)+(s0.g>40?-9:9)}" y="${Y(s0.r)-8}" text-anchor="${s0.g>40?"end":"start"}">${+s0.d.slice(5,7)}/${+s0.d.slice(8)}</text>`:Q.pts.slice(0,-1).map(p=>`<circle cx="${X(p.g)}" cy="${Y(p.r)}" r="4" fill="var(--panel)" stroke="var(--accent)" stroke-width="2"/>`).join("")}
+    ${lab(L+10,T+20,"景氣弱、仍敢冒險","start")}${lab(L+w-10,T+20,"景氣好、敢冒險","end")}${lab(L+10,T+h-10,"景氣弱、轉避險","start")}${lab(L+w-10,T+h-10,"景氣好、但避險","end")}
     <circle cx="${X(e.g)}" cy="${Y(e.r)}" r="8" fill="var(--accent)" stroke="var(--panel)" stroke-width="2"/>
     <text class="k" x="${X(e.g)+(e.g>40?-14:14)}" y="${Y(e.r)+22}" text-anchor="${e.g>40?"end":"start"}">${+e.d.slice(5,7)}/${+e.d.slice(8)}　${fmt(e.g,1)}，${fmt(e.r,1)}</text></svg>`;
   const dg = e.g-a.g, dr = e.r-a.r, mv = (v,a,b) => `${v>=0?a:b} ${fmt(Math.abs(v),1)} 分`;
   $("quad-t").innerHTML = `<h3>現在在「${corner4(e)}」${Q.old?"（已過期）":""}</h3><p>和 ${+a.d.slice(5,7)}/${+a.d.slice(8)} 相比，景氣${mv(dg,"增加","減少")}，風險偏好${mv(dr,"增加","減少")}，${dg<0&&dr<0?"兩個方向都在變差。":dg>0&&dr>0?"兩個方向都在好轉。":"一好一壞，方向還沒確定。"}</p>
     <p>${e.g<0&&e.r<0?"左下角通常先守：現金和短債優先，等風險偏好回到 0 以上，再考慮加股票。":e.g<0?"左上角代表股市走在景氣前面，漲勢要靠數據跟上才站得住。":e.r<0?"右下角代表景氣還好但市場在害怕，常是分批進場的地方。":"右上角通常最適合持有股票。"}</p>
-    <p class="meta">分數從 −100 到 +100，取自 ${e.d} 收盤的象限圖，還不能自動更新。${Q.old?"已超過期限，沒有計入判斷。":""}</p>`;
+    <p class="meta">分數從 −100 到 +100。${Q.live?`每天收盤後自動計算，資料到 ${e.d}，線是近 60 個交易日的軌跡，每週一點。景氣看銅價、裂解價差、非必需對必需消費股、小型股對大盤；風險偏好看 VIX、高收益債利差、低評級債利差、高波動對低波動股。`:`取自 ${e.d} 收盤的象限圖，自動數據暫時抓不到。`}${Q.old?"已超過期限，沒有計入判斷。":""}</p>`;
 }
 function render(){
   if (!DATA || !RAW) return;
@@ -124,8 +124,8 @@ function render(){
 }
 async function load(){
   if (!await loadGauges()){ if (!DATA) $("head").textContent = "讀不到資料，請稍後重新整理"; return; }
-  const [D,m,W,c,r] = await loadChinaFiles(["desk.json","macro.json","../data.json","china.json","readiness.json"]);
-  RAW = [D, m?.series, W, analyzeChina(c,r,DATA)];
+  const [D,m,W,c,r,G] = await loadChinaFiles(["desk.json","macro.json","../data.json","china.json","readiness.json","signals.json"]);
+  RAW = [D, m?.series, W, analyzeChina(c,r,DATA), G];
   render();
 }
 autoRefresh(load, render);
