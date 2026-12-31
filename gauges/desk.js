@@ -52,7 +52,7 @@ function autoItems(S, M, W, G){
   use("ccc",10,x => ({c:x.v>1000?"r":x.v>=700?"y":"g", v:`CCC 級比 BB 級多 ${fmt(x.v)}bp，一年前是 ${fmt(x.v-x.y1)}bp`}));
   use("sox",10,x => ({c:x.m3<-10?"r":x.m3>5?"g":"y", v:`三個月${x.m3<0?"落後":"領先"}大盤 ${fmt(Math.abs(x.m3),1)}%，本身 ${pc(x.abs)}`}));
   use("jpy",10,x => ({c:x.w1<=-3||x.m1<=-4?"g":x.v>=158?"y":"r", v:`美元兌日圓 ${fmt(x.v,1)}${x.v>=158?"，在日本今年干預過的區域附近":""}`}));
-  use("othercb",10,x => { const up=x.ecb3>0||x.boj3>.1, rel=x.ecb3-(N.fed?.m3??0); return {c:rel>=.25?"g":up?"y":"r", v:`歐洲央行 ${fmt(x.ecb,2)}%，三個月${x.ecb3?(x.ecb3>0?"升 ":"降 ")+Math.round(Math.abs(x.ecb3)*100)+"bp":"沒動"}；日本短率 ${fmt(x.boj,2)}%（${+x.bojm.slice(5)} 月）`}; });
+  use("othercb",10,x => { const up=x.ecb3>0||x.boj3>.1, rel=N.fed?x.ecb3-N.fed.m3:0; return {c:rel>=.25?"g":up?"y":"r", v:`歐洲央行 ${fmt(x.ecb,2)}%，三個月${x.ecb3?(x.ecb3>0?"升 ":"降 ")+Math.round(Math.abs(x.ecb3)*100)+"bp":"沒動"}；日本短率 ${fmt(x.boj,2)}%（${+x.bojm.slice(5)} 月）`}; });
   use("cot",21,x => { const r=x.hi>0?x.v/x.hi:0; return {c:r<.5?"g":r<.85?"y":"r", v:`法人淨多單占未平倉 ${fmt(x.v,1)}%，半年高點 ${fmt(x.hi,1)}%`}; });
   use("tsmc",80,x => ({c:x.yoy>20?"g":x.yoy>=0?"y":"r", v:`${+x.d.slice(5)} 月營收 ${fmt(x.v)} 億元，年增 ${fmt(x.yoy,1)}%`}));
   use("orders",85,x => ({c:x.yoy>20?"g":x.yoy>=0?"y":"r", v:`${+x.d.slice(5)} 月 ${fmt(x.v)} 億美元，年增 ${fmt(x.yoy,1)}%`}));
@@ -152,7 +152,7 @@ function deskPts(A){
   if (T.dollar.c) say.push(top==="no"?`美元指數一個月 ${chgText(S.dxy.chg_1m,"%")}，計入的 ${nRev} 項反轉條件${lit?`只亮了 ${lit} 項`:"一項都沒亮"}，${near} 項接近。`:top==="yes"?`美元反轉條件已亮 ${lit} 項。`:`美元反轉條件亮了 ${lit} 項、接近 ${near} 項。`);
   if (I.fed.c==="r") say.push("Fed 還在升息，資金成本下不來。");
   if (q) say.push(`景氣 ${fmt(q.g,1)} 分、風險偏好 ${fmt(q.r,1)} 分，落在「${corner4(q)}」。`);
-  if (T.ai.c) say.push(T.ai.split?`AI 訂單強勁，但${leadBad(I)}。`:T.ai.c==="r"?"AI 先行訊號轉壞。":"AI 需求與先行訊號一致。");
+  if (T.ai.c) say.push(T.ai.split?`AI 訂單強勁，但${leadBad(I)}。`.replace("但AI","但 AI"):T.ai.c==="r"?"AI 先行訊號轉壞。":"AI 需求與先行訊號一致。");
   out.push(["為什麼這樣判斷", say.join("")]);
   const g = s => A.pos.filter(p => s.includes(p.s)).map(p => p.n).join("、");
   out.push(["現在怎麼做", [["加碼",["加碼"]],["續抱",["續抱"]],["減碼",["減碼","出清"]]].map(([l,s]) => g(s)&&`${l}：${g(s)}。`).filter(Boolean).join("")+"其餘維持平常的比重。"]);
