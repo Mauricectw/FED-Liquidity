@@ -95,7 +95,7 @@ function analyzeDesk(D, M, W, china, G){
   const T = {};
   THEMES.forEach(t => { const s = avg(t.ids.map(p)); T[t.id] = {s, c:s==null?null:s>=.7?"g":s<=-.4?"r":"y"}; });
   T.dollar.c = I.dxy.c==null ? null : I.dxy.c==="r" ? (top==="yes"?"y":"r") : I.dxy.c;
-  const dem = avg(AI_DEMAND.map(p)), lead = avg(AI_LEAD.map(p));
+  const dem = avg(AI_DEMAND.map(p)), lv = AI_LEAD.map(p), lead = lv.filter(has).length>=4 ? avg(lv) : null;   // 先行訊號少於四個就不表態，免得缺資料時誤判成好轉
   T.ai = {s:T.ai.s, dem, lead, split:dem!=null&&lead!=null&&dem>.5&&lead<=0, c:dem==null||lead==null?null:lead<=-.5||(lead<0&&dem<0)?"r":lead>.3&&dem>0?"g":"y"};
   const cs = THEMES.map(t => T[t.id].c), ok = cs.filter(Boolean).length, sum = cs.reduce((a,c)=>a+(c?PT[c]:0),0);
 
@@ -169,7 +169,7 @@ function deskPts(A){
   out.push([up?"繼續看好的條件":"變好的條件", up?"美元維持弱勢、信用利差不擴大。兩個都在，就不必急著下車。":"Fed 停止升息、美元跌破 50 日均線，兩個一起出現，就可以把錢移回股票和長債。"]);
   out.push(["變壞的條件", I.hy.c==="r" ? "高收益債利差已經超過 500bp。如果繼續擴大，就再降一級部位。" : `高收益債利差升破 500bp，或 AI 的訂單也開始轉弱。任一個出現，就${st==="防守"?"再降一級部位":up?"先降回中性":"轉為防守"}。`]);
   const man = Object.keys(TITLE).filter(k => I[k].c && !I[k].auto).length, off = Object.keys(TITLE).filter(k => !I[k].c).length;
-  out.push(["我可能看錯的地方", `${man?`有 ${man} 項沒有可以自動抓的免費來源，由 Claude 每週查報導更新，過期會變灰。`:""}${off?`目前有 ${off} 項沒有有效資料，沒有計入。`:""}部位表是規則推出來的，不知道你的持股、年限和稅務。`]);
+  out.push(["我可能看錯的地方", `${man?`有 ${man} 項不是自動數據，用的是 Claude 查證過的燈號，過期會變灰。`:""}${off?`目前有 ${off} 項沒有有效資料，沒有計入。`:""}部位表是規則推出來的，不知道你的持股、年限和稅務。`]);
   return out;
 }
 const corner4 = q => `景氣${q.g>=0?"好":"弱"}、${q.r>=0?(q.g>=0?"敢冒險":"仍敢冒險"):(q.g>=0?"但避險":"轉避險")}`;
