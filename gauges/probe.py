@@ -28,23 +28,10 @@ def get(u,n=0,h={}):
         try: b=e.read().decode()[:300]
         except Exception: pass
         print("FAIL",u[:140],str(e)[:120],b); return None
-# OECD
-b="https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES@DF_CLI,/"
-t=get(b+"G20.M.LI.IX._Z.AA.IX._Z.H?startPeriod=2025-10&dimensionAtObservation=AllDimensions&format=csvfile",3500)
-if not t: t=get(b+"G20.M.......?startPeriod=2026-06&dimensionAtObservation=AllDimensions&format=csvfile",3000)
-# GetDeploying
-t=get("https://getdeploying.com/dataset/gpu-prices/nvidia-h100.csv")
-if t:
-    L=t.splitlines(); print(L[0]); print("\n".join(L[-14:])); print("\n".join(x for x in L if "ON_DEMAND" in x)[:6000]); print("\n".join(x for x in L if "SPOT" in x)[-1500:])
-# irates
-for n in ("oracle","coreweave","meta"):
-    t=get(f"https://irates.today/name/{n}.csv")
-    if t:
-        L=t.splitlines(); r=[x for x in L[1:] if len(x.split(","))>1 and x.split(",")[1]]; print(L[0],len(L)); print("\n".join(r[-12:])); print(L[-1][:300])
-# Yahoo fundamentals
-ty="quarterlyForwardPeRatio,trailingForwardPeRatio,trailingMarketCap,quarterlyMarketCap,quarterlyCapitalExpenditure,quarterlyOperatingCashFlow,trailingCapitalExpenditure,trailingOperatingCashFlow"
-for s in ("NVDA","MSFT","ORCL"):
-    t=get(f"https://query1.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/{s}?type={ty}&period1={int(time.time())-86400*600}&period2={int(time.time())}")
-    if t:
-        for r in json.loads(t)["timeseries"]["result"]:
-            k=r["meta"]["type"][0]; print(s,k,[(x["asOfDate"],x["reportedValue"]["raw"]) for x in r.get(k,[]) if x])
+
+for nm,cik in dict(MSFT=789019,GOOGL=1652044,AMZN=1018724,META=1326801,ORCL=1341439).items():
+    for c in ("PaymentsToAcquirePropertyPlantAndEquipment","PaymentsToAcquireProductiveAssets","NetCashProvidedByUsedInOperatingActivities"):
+        t=get(f"https://data.sec.gov/api/xbrl/companyconcept/CIK{cik:010d}/us-gaap/{c}.json")
+        if t:
+            u=json.loads(t)["units"]["USD"]; print(nm,c,[(x["start"],x["end"],x["val"]/1e9,x["form"]) for x in u if x["end"]>="2025-06-30"][-9:])
+        time.sleep(.3)
