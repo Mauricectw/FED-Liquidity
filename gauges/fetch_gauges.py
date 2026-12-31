@@ -10,17 +10,20 @@ fetch_gauges.py — 市場五儀表的資料抓取（GitHub Actions 排程執行
   1. Yahoo Finance v8 chart（免 Key）：^VIX, DX-Y.NYB, CL=F, GC=F, ^TNX, ^GSPC
   2. FRED（有 FRED_API_KEY 用官方 API，沒有則用 fredgraph.csv）：DGS2（2 年期）、T10Y2Y（10Y−2Y 利差）、DFII10（10 年期 TIPS 實質利率）；
      另作為 VIXCLS, DCOILWTICO, DGS10 的備援
+  3. 中國持有美債：美國財政部 TIC；外匯存底與黃金：中國外匯管理局；共機架次：Skyfaring's PLA Tracker（CC BY 4.0，抄錄國防部公告）
   某項抓不到時沿用上一版 data.json 的數值，並標記 stale。
 
 僅用標準函式庫，無需 pip install。
 """
 
-import csv, io, json, os, ssl, sys, time, urllib.parse, urllib.request
-from datetime import datetime, timezone
+import csv, html, io, json, os, re, ssl, sys, time, urllib.parse, urllib.request
+from datetime import datetime, timedelta, timezone
+from html.parser import HTMLParser
 
 OUT_FILE   = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data.json")
 MACRO_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "macro.json")
 CHINA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "china.json")
+READY_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "readiness.json")
 TIMEOUT  = 30
 CTX      = ssl.create_default_context()
 UA       = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -35,6 +38,7 @@ SERIES = {
     "gold": ("GC=F",     None),
     "y10":  ("^TNX",     "DGS10"),
     "spx":  ("^GSPC",    None),
+    "twd":  ("TWD=X",    "DEXTAUS"),   # 1 美元兌多少台幣，數字變大＝台幣貶值
     "y2":     (None, "DGS2"),
     "curve":  (None, "T10Y2Y"),
     "real10": (None, "DFII10"),
@@ -186,6 +190,117 @@ def build_china():
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
     print(f"[OK] 中國持債 {len(out.get('monthly', []))} 個月、Fed 託管 {len(out.get('custody', {}).get('d', []))} 週 → {CHINA_FILE}")
 
+# 戰備撤資燈的印證指標：外匯存底與黃金（中國外匯管理局，月資料）、共機架次（日資料）
+SAFE_BASE = "https://www.safe.gov.cn"
+SAFE_LIST = SAFE_BASE + "/en/ForexReserves/index.html"
+# 國防部網站不允許程式抓取，改用授權 CC BY 4.0 的整理檔（逐日抄錄國防部公告），頁面上須註明出處
+PLA_URL   = "https://pla-tracker.skyfaring.net/data/records.csv"
+PLA_START = "2024-12"
+
+class Rows(HTMLParser):
+    """把 HTML 表格攤平成 [[儲存格文字, ...], ...]"""
+    def __init__(self):
+        super().__init__(); self.rows, self.cell = [], None
+    def handle_starttag(self, tag, attrs):
+        if tag == "tr": self.rows.append([])
+        elif tag in ("td", "th"): self.cell = []
+    def handle_endtag(self, tag):
+        if tag in ("td", "th") and self.cell is not None and self.rows:
+            self.rows[-1].append(re.sub(r"\s+", " ", "".join(self.cell)).strip()); self.cell = None
+    def handle_data(self, data):
+        if self.cell is not None: self.cell.append(data)
+
+def parse_safe(page):
+    """官方儲備資產年表：每個月兩欄（美元、SDR），只取美元。回傳 {月份: {fx, gold, oz, total}}，單位億美元、萬盎司"""
+    p = Rows(); p.feed(page)
+    months, got = [], {}
+    num = lambda t: float(t.replace(",", "")) if re.fullmatch(r"-?[\d,]+(\.\d+)?", t) else None
+    for r in p.rows:
+        ms = [m.group(1) + "-" + m.group(2) for c in r for m in [re.fullmatch(r"(20\d\d)\.(\d\d)", c)] if m]
+        if len(ms) >= 12: months = ms[:12]; continue
+        if not r: continue
+        name, vals = r[0], r[1:]
+        key = ("fx" if "外汇储备" in name else "gold" if "黄金" in name else "total" if "合计" in name else None)
+        if key and key not in got:
+            got[key] = [num(v) for v in vals[0::2]]
+        elif any("万盎司" in v for v in vals) and "oz" not in got:
+            got["oz"] = [num(v.replace("万盎司", "").strip()) for v in vals[0::2]]
+    if not months or not {"fx", "gold", "oz", "total"} <= set(got):
+        raise ValueError(f"官方儲備資產表格式改變（月份 {len(months)}，欄位 {sorted(got)}）")
+    out = {}
+    for i, m in enumerate(months):
+        v = {k: (a[i] if i < len(a) else None) for k, a in got.items()}
+        if all(x is not None for x in v.values()):
+            if not (v["fx"] + v["gold"] < v["total"] * 1.001 and 1000 < v["oz"] < 100000):
+                raise ValueError(f"官方儲備資產 {m} 數字不合理：{v}")
+            out[m] = v
+    return out
+
+def fetch_reserves():
+    """從列表頁找最新兩個年度的「Official Reserve Assets (YYYY)」，再讀裡面的 html 表"""
+    page = http_get(SAFE_LIST, retries=2, timeout=20)
+    years = {}
+    for href, text in re.findall(r'<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', page, re.S):
+        m = re.search(r"Official Reserve Assets\s*[(（](20\d\d)[)）]", html.unescape(re.sub(r"<[^>]+>", "", text)))
+        if m: years.setdefault(m.group(1), urllib.parse.urljoin(SAFE_LIST, href))
+    if not years:
+        raise ValueError("列表頁找不到 Official Reserve Assets")
+    out = {}
+    for y in sorted(years, reverse=True)[:2]:
+        m = re.search(r'href="([^"]+\.html)"[^>]*>\s*html\s*<', http_get(years[y], retries=2, timeout=20))
+        if not m:
+            raise ValueError(f"{y} 年頁面找不到 html 表格連結")
+        out.update(parse_safe(http_get(urllib.parse.urljoin(SAFE_BASE, m.group(1)), retries=2, timeout=20)))
+    return out
+
+def parse_pla(txt):
+    """逐日資料 → 每月合計，另算最近 30 天與去年同期的日均（以有公布的天數計）"""
+    days = {}
+    for r in csv.DictReader(io.StringIO(txt.lstrip("\ufeff"))):
+        try:
+            days[datetime.strptime(r["date"], "%Y-%m-%d").date()] = (int(r["aircraft_total"]), int(r["median_line_cross"]))
+        except (KeyError, ValueError):
+            continue
+    if len(days) < 400:
+        raise ValueError(f"共機資料只讀到 {len(days)} 天")
+    last = max(days)
+    def avg(end):
+        v = [days[d] for d in (end - timedelta(days=i) for i in range(30)) if d in days]
+        return {"n": len(v), "air": round(sum(x[0] for x in v) / len(v), 2), "cross": round(sum(x[1] for x in v) / len(v), 2)} if v else None
+    mon = {}
+    for d, (a, c) in days.items():
+        m = mon.setdefault(d.strftime("%Y-%m"), {"n": 0, "air": 0, "cross": 0})
+        m["n"] += 1; m["air"] += a; m["cross"] += c
+    return {"date": last.isoformat(), "last30": avg(last), "prev30": avg(last - timedelta(days=365)),
+            "monthly": [{"m": m, **mon[m]} for m in sorted(mon) if m >= PLA_START]}
+
+def build_readiness():
+    try:
+        with open(READY_FILE, encoding="utf-8") as f:
+            prev = json.load(f)
+    except Exception:
+        prev = {}
+    out = dict(prev)
+    now = datetime.now(timezone.utc)
+    last_month = (now.replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
+    hist = {r["m"]: r for r in prev.get("reserves", [])}
+    if last_month not in hist:   # 每月 7 日左右公布，已有上個月就不再抓
+        try:
+            for m, v in fetch_reserves().items():
+                hist[m] = {"m": m, **v}
+            out["reserves"] = [hist[m] for m in sorted(hist)]
+        except Exception as e:
+            print(f"[WARN] 中國外匯存底與黃金: {e}", file=sys.stderr)
+    try:
+        out["pla"] = parse_pla(http_get(PLA_URL, retries=2, timeout=20))
+    except Exception as e:
+        print(f"[WARN] 共機架次: {e}", file=sys.stderr)
+    if not out or out == prev:
+        return
+    with open(READY_FILE, "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+    print(f"[OK] 外匯存底與黃金 {len(out.get('reserves', []))} 個月、共機資料至 {out.get('pla', {}).get('date')} → {READY_FILE}")
+
 def summarize(key, pts):
     if key == "y10" and pts and pts[-1][1] > 20:   # 舊版 ^TNX 以 ×10 報價
         pts = [(d, v / 10) for d, v in pts]
@@ -238,6 +353,7 @@ def main():
     print(f"[OK] {ok}/{len(SERIES)} 項更新 → {OUT_FILE}")
     build_macro()
     build_china()
+    build_readiness()
 
 if __name__ == "__main__":
     main()
