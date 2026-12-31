@@ -20,6 +20,7 @@ Action 驗證**：repo → Actions → 選 "Update liquidity data" → Run workf
 ## 市場五儀表（`gauges/`）
 
 - `gauges/index.html` — 市場五儀表：最上面是判斷，下面是 VIX、美元、原油、黃金、10 年期殖利率五個指標離變燈多遠。開啟時 fetch 同目錄的 `data.json`，開著時每 10 分鐘重讀。
+- `gauges/desk.html` — 投資總判斷：五儀表加上四大走勢、象限、美元反轉、AI 供應鏈，合成一個結論與部位表。規則在 `gauges/desk.js`；還不能自動抓的燈號放在 `gauges/desk.json`，每項有日期 `d` 與期限 `ttl`（天），過期自動變灰、不計分。
 - `gauges/flow.html` — 傳導分析：今天哪些規則應驗、哪些例外，加上傳導地圖與利率細看。
 - `gauges/gauges.js` — 五燈門檻、結論文字與傳導規則，上面兩頁共用。`gauges/ui.js`（圖表）與 `gauges/page.css`（樣式）則和中國頁共用。
 - `gauges/china.html` — 中國撤離美元警示：最上面是判斷，下面是美債水位推估與四條線索。門檻與判讀文字集中在 `gauges/china.js`，主頁的摘要列也用同一份。
