@@ -69,10 +69,10 @@ def align(days, *series):
     return out
 
 def momentum(rows, f, i):
-    """近一季變化 ÷ 平常的季波動（近一年日變化標準差 × √63）。+1 約等於一個標準差的上漲"""
+    """近一月與近一季的變化，各除以同樣天數的平常波動（近一年日變化標準差 × √天數）後平均。+1 約等於一個標準差的上漲"""
     v = [f(x) for _, x in rows[i - 252:i + 1]]
     sd = statistics.pstdev(b - a for a, b in zip(v, v[1:]))
-    return (v[-1] - v[-1 - QTR]) / (sd * math.sqrt(QTR)) if sd else 0.0
+    return sum((v[-1] - v[-1 - n]) / (sd * math.sqrt(n)) for n in (MONTH, QTR)) / 2 if sd else 0.0
 
 def quadrant(P):
     """景氣：銅、裂解價差、非必需/必需消費、小型股/大盤。風險：VIX、高收益債利差、低評級利差、高波動/低波動股"""
