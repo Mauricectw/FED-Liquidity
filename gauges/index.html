@@ -123,20 +123,12 @@ body{margin:0}
 .card.neutral{border-top-color:var(--accent)}
 .stage{display:grid;gap:4px;font-size:14px;background:var(--inset);border-radius:8px;padding:10px 12px}
 .stage b{color:var(--accent)}
-.cn-cond{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:14px}
-.cn-cond li{display:flex;gap:8px;align-items:baseline}
-.cn-cond i{font-style:normal;font-weight:700;min-width:1.2em}
-.cn-cond .ok{color:var(--r)} .cn-cond .no{color:var(--muted)}
-.tbl-wrap{overflow-x:auto}
-.cards.pair{grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr))}
-.src a{color:var(--accent)}
-.sub{font-size:17px;font-weight:700}
-.pill.n{background:var(--inset);color:var(--muted)}
-.bars{width:100%;height:auto;display:block}.bars text{font-size:11px;fill:var(--muted)}
-.cn-tbl{font-size:13.5px}
-.cn-tbl th,.cn-tbl td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
-.cn-tbl th:first-child,.cn-tbl td:first-child{text-align:left}
-.cn-chart text{font-size:11px;fill:var(--muted)}
+.cn-strip{display:flex;align-items:center;gap:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 20px;color:var(--ink);text-decoration:none}
+.cn-strip:hover{border-color:var(--accent)}
+.cn-strip .bulb{flex:none}
+.cn-txt{display:grid;gap:2px;flex:1;min-width:0}.cn-txt b{font-size:17px}.cn-txt span{font-size:14px;color:var(--muted)}
+.cn-go{color:var(--accent);font-size:13.5px;font-weight:500;white-space:nowrap}
+@media (max-width:560px){.cn-strip{flex-wrap:wrap}.cn-go{width:100%}}
 
 .rules{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .rl{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--inset)}
@@ -172,6 +164,7 @@ body{margin:0}
       <span class="chip" id="spx"></span>
       <span class="chip warn" id="stale" hidden></span>
       <a class="chip link" href="notes.html">總經傳導筆記 →</a>
+      <a class="chip link" href="china.html">中國撤離美元警示 →</a>
       <a class="chip link" href="../">← Liquidity War Room</a>
     </div>
   </header>
@@ -216,34 +209,11 @@ body{margin:0}
     </div>
   </section>
 
-  <section class="sect" aria-labelledby="h-cn">
-    <div class="sect-hd"><h2 id="h-cn">中國撤離美元警示</h2><p>兩盞燈問不同的問題。戰備撤資燈看中國有沒有把美債降到「被沒收也承受得起」的水位；資金避險燈看美元強勢時中國是不是同時在減持。兩盞都獨立看，不算進上面五儀表的總分。</p></div>
-    <div class="cards pair">
-      <article class="card" id="wr-card"><div class="card-hd"><div><h3>戰備撤資燈</h3><div class="role">只看美債水位與減持速度，不看美元</div></div><span class="pill" id="wr-pill">—</span></div>
-        <ul class="cn-cond" id="wr-cond"></ul>
-        <p class="stage"><b id="wr-conf">—</b><span id="wr-conf-t"></span></p>
-        <p class="read" id="wr-read"></p>
-        <a class="more" href="notes.html#china-war">為什麼持債水位可能是領先指標 →</a></article>
-      <article class="card" id="cn-card"><div class="card-hd"><div><h3>資金避險燈</h3><div class="role">美元強勢 ＋ 中國減持美債</div></div><span class="pill" id="cn-pill">—</span></div>
-        <ul class="cn-cond" id="cn-cond"></ul>
-        <p class="read" id="cn-read"></p>
-        <a class="more" href="notes.html#china-ust">為什麼看中國持有的美債 →</a></article>
-      <article class="card neutral"><div class="card-hd"><div><h3>中國持有美債</h3><div class="role">月資料，約晚兩個月公布</div></div></div>
-        <div class="fig"><span class="v num" id="cn-v">—</span><span class="d num" id="cn-d"></span></div>
-        <div id="cn-chart"></div>
-        <p class="src" id="cn-src"></p></article>
-      <article class="card neutral"><div class="card-hd"><div><h3>外國央行存在 Fed 的美債</h3><div class="role">週資料，所有國家合計</div></div></div>
-        <div class="fig"><span class="v num" id="cu-v">—</span><span class="d num" id="cu-d">等下次自動更新後顯示</span></div>
-        <div id="cu-s"></div>
-        <p class="read">中國的月資料出得慢。這條每週公布，可以早一點看到外國央行整體是不是在把美債拿出來賣。不分國家，只能當作方向參考。</p>
-        <p class="src" id="cu-src"></p></article>
-    </div>
-    <div class="sect-hd"><h3 class="sub">四個印證指標</h3><p>只看美債，分不出中國是在備戰還是單純分散資產，所以要和這四項對照。「印證」表示這一項和備戰的說法一致，不代表證實。</p></div>
-    <div class="cards pair" id="wr-ind"></div>
-    <div class="box"><h2>美債每月增減</h2>
-      <p class="hint">「中國＋比利時」：中國有一部分美債託管在比利時的清算機構，只看中國會低估。殖利率上升時債券市值會縮水，所以持有量下降不一定代表在賣。</p>
-      <div class="tbl-wrap"><table class="cn-tbl" id="cn-tbl"></table></div></div>
-  </section>
+  <a class="cn-strip" id="cn-strip" href="china.html" aria-label="中國撤離美元警示，看完整分析">
+    <span class="bulb" id="cn-bulb"></span>
+    <span class="cn-txt"><b>中國撤離美元警示</b><span id="cn-head">看中國是不是在把美債降到「被沒收也承受得起」的水位</span></span>
+    <span class="cn-go">看完整分析 →</span>
+  </a>
 
   <section class="box" aria-labelledby="h-rules">
     <div class="sect-hd"><h2 id="h-rules">今天應驗了哪幾條傳導</h2><p id="rules-sum"></p></div>
@@ -285,6 +255,7 @@ body{margin:0}
   </footer>
 </div>
 
+<script src="china.js"></script>
 <script>
 const CAUSE_KEY = "five-gauges-oil-cause";
 let oilCause = "supply";
@@ -355,13 +326,13 @@ const DEF = [
     rule:"月升幅 <10bp 綠、10–30bp 黃、>30bp 或水位 >5.25% 紅"}
 ];
 
-function spark(vals, label="近三個月走勢"){
+function spark(vals){
   if (!vals || vals.length<2) return "";
   const W=260,H=44,p=3, lo=Math.min(...vals), hi=Math.max(...vals), rg=(hi-lo)||1;
   const pts = vals.map((v,i)=>[p+i*(W-2*p)/(vals.length-1), H-p-(v-lo)/rg*(H-2*p)]);
   const line = pts.map((q,i)=>(i?"L":"M")+q[0].toFixed(1)+" "+q[1].toFixed(1)).join("");
   const last = pts[pts.length-1];
-  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="${label}">
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="近三個月走勢">
     <path d="${line} L${last[0].toFixed(1)} ${H} L${p} ${H}Z" fill="var(--spark-fill)"/>
     <path d="${line}" fill="none" stroke="var(--accent)" stroke-width="1.6" vector-effect="non-scaling-stroke"/>
     <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3" fill="var(--accent)"/></svg>`;
@@ -703,159 +674,12 @@ function render(){
   renderLearn();
 }
 
-/* ───── 中國撤離美元警示：資金避險燈、戰備撤資燈 ───── */
-const CN = {dxyLevel:100, dxyRise:1, yellow:3600, red:3300,   // 門檻（億美元）；要調整改這裡
-  soon:12,        // 戰備撤資燈：照近 12 個月速度，幾個月內會碰到紅燈門檻就先亮黃燈
-  shareDrop:2,    // 印證：美債占外匯存底一年下降幾個百分點
-  fxHold:-3,      // 印證：外匯存底一年變化不低於這個 %（總額沒跟著掉）
-  plaSurge:50,    // 印證：近 30 天共機日均高出近 12 個月平均幾 %
-  twdWeak:2};     // 印證：台幣近一個月貶值幾 %
-let CHINA = null, READY = null;
-const yi = b => b==null ? null : Math.round(b*10);   // 十億美元 → 億美元
-const fmtYi = v => v==null ? "—" : v.toLocaleString("zh-TW")+" 億";
-// 持債減少＝警訊，用紅色；增加用綠色（和其他卡片的漲跌顏色相反）
-const cnCls = v => v==null?"":v<0?"up":v>0?"dn":"";
-function cnChart(rows){
-  if (rows.length<2) return "";
-  const W=300,H=150,L=40,R=6,T=8,B=20;
-  const a=rows.map(r=>yi(r.china)), b=rows.map(r=>r.belgium!=null?yi(r.china+r.belgium):null);
-  const all=[...a,...b.filter(v=>v!=null),CN.red,CN.yellow];
-  const lo=Math.floor(Math.min(...all)/2000)*2000, hi=Math.ceil(Math.max(...all)/2000)*2000;
-  const x=i=>L+i*(W-L-R)/(rows.length-1), y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
-  const line=(vs,c,w)=>{const d=vs.map((v,i)=>v==null?"":(i&&vs[i-1]!=null?"L":"M")+x(i).toFixed(1)+" "+y(v).toFixed(1)).join("");return `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"/>`;};
-  let g="";
-  for(let v=lo;v<=hi;v+=2000) g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-4}" y="${y(v)+4}" text-anchor="end">${v.toLocaleString()}</text>`;
-  [[CN.yellow,"var(--y)","黃燈 3,600",-4],[CN.red,"var(--r)","紅燈 3,300",12]].forEach(([v,c,t,dy])=>{g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${c}" stroke-dasharray="4 3"/><text x="${W-R}" y="${y(v)+dy}" text-anchor="end" style="fill:${c}">${t}</text>`;});
-  g+=`<text x="${L}" y="${H-4}">${rows[0].m}</text><text x="${W-R}" y="${H-4}" text-anchor="end">${rows[rows.length-1].m}</text>`;
-  return `<svg class="cn-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="中國持有美債走勢">${g}${line(b,"var(--muted)",1.3)}${line(a,"var(--accent)",2)}</svg>
-  <p class="src"><span style="color:var(--accent)">━</span> 中國　<span style="color:var(--muted)">━</span> 中國＋比利時　單位：億美元</p>`;
-}
-function renderChina(){
-  if (!CHINA || !CHINA.monthly || !CHINA.monthly.length) return;
-  const rows=CHINA.monthly, last=rows[rows.length-1], prev=rows[rows.length-2];
-  const cn=yi(last.china), d1=prev?cn-yi(prev.china):null;
-  document.getElementById("cn-v").textContent=fmtYi(cn);
-  document.getElementById("cn-d").innerHTML=`${last.m} 底　較上月 <span class="${cnCls(d1)}">${d1==null?"—":(d1>0?"+":"")+d1.toLocaleString()+" 億"}</span>`;
-  document.getElementById("cn-chart").innerHTML=cnChart(rows);
-  document.getElementById("cn-src").textContent=`${CHINA.source||""}（${rows.length} 個月）`;
-  const t=document.getElementById("cn-tbl");
-  t.innerHTML=`<tr><th>月份</th><th>中國</th><th>月增減</th><th>增減%</th><th>中國＋比利時</th></tr>`+
-    rows.slice().reverse().map((r,i,a)=>{const p=a[i+1];const c=yi(r.china),dd=p?c-yi(p.china):null,pc=p?(r.china/p.china-1)*100:null;
-      return `<tr><td>${r.m}</td><td>${c.toLocaleString()}</td><td class="${cnCls(dd)}">${dd==null?"—":(dd>0?"+":"")+dd.toLocaleString()}</td><td class="${cnCls(pc)}">${pc==null?"—":(pc>0?"+":"")+pc.toFixed(1)+"%"}</td><td>${r.belgium!=null?yi(r.china+r.belgium).toLocaleString():"—"}</td></tr>`;}).join("")+
-    `<tr><td colspan="5" class="src" style="text-align:left">單位：億美元，月底持有量。資料：美國財政部 TIC 表 5。</td></tr>`;
-
-  const cu=CHINA.custody;
-  if (cu && cu.v && cu.v.length){
-    const n=cu.v.length, v=cu.v[n-1], w4=n>4?cu.v[n-5]:null, dd=w4==null?null:yi(v)-yi(w4);
-    document.getElementById("cu-v").textContent=fmtYi(yi(v));
-    document.getElementById("cu-d").innerHTML=`${cu.d[n-1]}　近四週 <span class="${cnCls(dd)}">${dd==null?"—":(dd>0?"+":"")+dd.toLocaleString()+" 億"}</span>`;
-    document.getElementById("cu-s").innerHTML=spark(cu.v.slice(-26),"近半年走勢");
-    document.getElementById("cu-src").textContent="FRED WMTSECL1（Fed H.4.1）近半年走勢";
-  }
-
-  const dx=DATA?.series?.dxy;
-  const c1=dx?dx.val>CN.dxyLevel:false, c2=dx?(dx.chg_1m??0)>CN.dxyRise:false;
-  const dollar=c1&&c2;
-  const c=dollar&&cn<CN.red?"r":dollar&&cn<=CN.yellow?"y":"g";
-  // 用近 12 個月與近 6 個月兩種平均速度，推估還要幾個月碰到門檻
-  const paceOf=k=>{const i=Math.max(0,rows.length-1-k), n=rows.length-1-i; return n?(cn-yi(rows[i].china))/n:0;};
-  const p12=paceOf(12), p6=paceOf(6);
-  const left=(th,p)=>cn<=th?0:p<0?(cn-th)/-p:Infinity;
-  const when=(th,p)=>{const n=left(th,p); if(!isFinite(n)) return "沒有在減少";
-    const [y,m]=last.m.split("-").map(Number), d=new Date(Date.UTC(y,m-1+Math.ceil(n),1)); return `${d.getUTCFullYear()} 年 ${d.getUTCMonth()+1} 月`;};
-  const eta=th=>cn<=th?"已到":`近一年速度：${when(th,p12)}；近半年速度：${when(th,p6)}`;
-  const ck=(ok,txt)=>`<li><i class="${ok?"ok":"no"}">${ok?"✓":"✗"}</i><span>${txt}</span></li>`;
-  document.getElementById("cn-cond").innerHTML=
-    ck(c1,`美元指數在 ${CN.dxyLevel} 以上（現在 ${dx?fmt(dx.val,1):"—"}）`)+
-    ck(c2,`美元近一個月上漲超過 ${CN.dxyRise}%（現在 ${dx?chgText(dx.chg_1m,"%"):"—"}）`)+
-    ck(cn<=CN.yellow,`中國持債 ≤ ${CN.yellow.toLocaleString()} 億（現在 ${fmtYi(cn)}）`)+
-    ck(cn<CN.red,`中國持債 < ${CN.red.toLocaleString()} 億`);
-  document.getElementById("cn-card").className="card "+c;
-  const pill=document.getElementById("cn-pill"); pill.className="pill "+c; pill.textContent=LBL[c];
-  document.getElementById("cn-read").textContent=
-    c==="r"?"美元強勢而且中國持債跌破 3,300 億：依規則視為中國撤離美元、全球避險，考慮出清台股。先看 VIX 和台幣有沒有一起轉壞再動作。"
-   :c==="y"?"美元強勢、中國持債逼近 3,600 億：中國可能在賣美債護人民幣。提高警覺，檢查持股風險。"
-   :!dollar?"美元條件沒有成立，就算中國持續減持也不亮燈。中國減持時美元走弱，比較像分散資產，不是資金恐慌撤離。"
-   :`美元強勢，但中國持債還在 ${fmtYi(cn)}，離 3,600 億還有距離。`;
-
-  /* 戰備撤資燈：不看美元 */
-  const near=left(CN.red,p12)<=CN.soon;
-  const w=cn<CN.red?"r":(cn<=CN.yellow||near)?"y":"g";
-  document.getElementById("wr-card").className="card "+w;
-  const wp=document.getElementById("wr-pill"); wp.className="pill "+w; wp.textContent=LBL[w];
-  const sp=p=>`每月${p<0?"減少":"增加"} ${Math.abs(Math.round(p)).toLocaleString()} 億`;
-  document.getElementById("wr-cond").innerHTML=
-    ck(cn<=CN.yellow,`持債 ≤ ${CN.yellow.toLocaleString()} 億（${eta(CN.yellow)}）`)+
-    ck(cn<CN.red,`持債 < ${CN.red.toLocaleString()} 億（${eta(CN.red)}）`)+
-    ck(near,`照近一年速度，${CN.soon} 個月內會跌破 ${CN.red.toLocaleString()} 億`);
-  const ind=readiness(rows), known=ind.filter(i=>i.ok!=null), hit=known.filter(i=>i.ok).length;
-  document.getElementById("wr-conf").textContent=known.length?`印證指標 ${hit} / ${known.length} 項`:"印證指標等下次自動更新後顯示";
-  document.getElementById("wr-conf-t").textContent=known.length?[[true,"印證"],[false,"未印證"]].map(([k,t])=>[t,known.filter(i=>i.ok===k).map(i=>i.name)]).filter(x=>x[1].length).map(([t,a])=>`${t}：${a.join("、")}。`).join(""):"";
-  document.getElementById("wr-read").textContent=
-    (w==="r"?"持債已低於 3,300 億，中國比較承受得起資產被扣押。":w==="y"?"持債正在接近「承受得起損失」的水位，開始密切注意。":`持債 ${fmtYi(cn)}，還沒到「承受得起損失」的水位。近一年平均${sp(p12)}，近半年${sp(p6)}。`)+
-    (w==="g"?"":hit>=3?"多數印證指標也一致，訊號較強。":"但印證指標還不足，先不要只憑這個數字下結論。");
-  document.getElementById("wr-ind").innerHTML=ind.map(i=>`<article class="card neutral"><div class="card-hd"><div><h3>${i.name}</h3><div class="role">${i.role}</div></div><span class="pill ${i.ok==null?"n":i.ok?"y":"n"}">${i.ok==null?"無資料":i.ok?"印證":"未印證"}</span></div>
-    <div class="fig"><span class="v num">${i.v}</span><span class="d num">${i.d}</span></div>${i.chart}<p class="read">${i.read}</p><p class="rule">${i.rule}</p><p class="src">${i.src}</p></article>`).join("");
-}
-const sign = (v,d=0) => (v>0?"+":"")+fmt(v,d);
-function bars(rows, key){
-  const W=300,H=110,B=18,T=14,n=rows.length,bw=W/n,hi=Math.max(...rows.map(r=>r[key]))||1;
-  return `<svg class="bars" viewBox="0 0 ${W} ${H}" role="img" aria-label="每月走勢，最高 ${fmt(hi,0)}">`+
-    rows.map((r,i)=>{const h=Math.max(1,r[key]/hi*(H-B-T));return `<rect x="${(i*bw+1).toFixed(1)}" y="${(H-B-h).toFixed(1)}" width="${(bw-2).toFixed(1)}" height="${h.toFixed(1)}" fill="var(--accent)"><title>${r.m}：${fmt(r[key],0)}</title></rect>`;}).join("")+
-    `<text x="0" y="${H-4}">${rows[0].m}</text><text x="${W}" y="${H-4}" text-anchor="end">${rows[n-1].m}</text><text x="0" y="10">最高 ${fmt(hi,0)}</text></svg>`;
-}
-function readiness(tic){
-  const R=READY?.reserves||[], P=READY?.pla, T=DATA?.series?.twd, out=[];
-  const none=(name,role)=>({name,role,ok:null,v:"—",d:"",chart:"",read:"等下次自動更新後顯示。",rule:"",src:""});
-  const find=m=>R.find(r=>r.m===m), yr=m=>(+m.slice(0,4)-1)+m.slice(4);
-
-  // 1 外匯存底與美債占比（用兩邊都有資料的最新月份）
-  const both=tic.filter(t=>find(t.m)), e=both[both.length-1], b=e&&both.find(t=>t.m===yr(e.m));
-  if (e&&b){
-    const now=find(e.m), ago=find(b.m), s1=yi(e.china)/now.fx*100, s0=yi(b.china)/ago.fx*100, fx=(now.fx/ago.fx-1)*100, L=R[R.length-1];
-    const drop=s0-s1>=CN.shareDrop, ok=drop&&fx>=CN.fxHold;
-    out.push({name:"外匯存底與美債占比",role:"是真的撤離，還是換成別的資產",ok,v:s1.toFixed(1)+"%",d:`${e.m} 美債占外匯存底　一年前 ${s0.toFixed(1)}%`,
-      chart:spark(both.map(t=>yi(t.china)/find(t.m).fx*100),"美債占外匯存底比重走勢"),
-      read:ok?`外匯存底一年變化 ${sign(fx,1)}%，總額沒有跟著掉，美債占比卻下降。比較像主動把美債換成別的資產，而不是被迫賣債護匯率；但也可能只是換了存放地點。`
-        :drop?`美債占比下降，但外匯存底也少了 ${fmt(-fx,1)}%，比較像是被迫動用存底護匯率。`:"美債占比沒有明顯下降，看不出刻意撤離。",
-      rule:`占比一年下降 ≥ ${CN.shareDrop} 個百分點，而且存底總額沒有減少超過 ${-CN.fxHold}% 算印證`,
-      src:`外匯存底 ${fmt(L.fx,0)} 億美元（${L.m}）　中國國家外匯管理局、美國財政部`});
-  } else out.push(none("外匯存底與美債占比","是真的撤離，還是換成別的資產"));
-
-  // 2 黃金
-  if (R.length>=13){
-    const n=R.length-1, L=R[n], r6=L.oz-R[n-6].oz, q6=R[n-6].oz-R[n-12].oz, ok=r6>0&&r6>q6, t=x=>x*0.311035;
-    const adds=R.slice(1).map((r,i)=>({m:r.m,add:Math.max(0,r.oz-R[i].oz)})).slice(-18);
-    out.push({name:"中國央行黃金儲備",role:"放在國內就很難被扣押",ok,v:fmt(t(L.oz),0)+" 噸",d:`${L.m}　較上月 ${sign(t(L.oz-R[n-1].oz),1)} 噸`,
-      chart:bars(adds.map(a=>({m:a.m,add:t(a.add)})),"add"),
-      read:`近半年增持 ${fmt(t(r6),0)} 噸，前半年 ${fmt(t(q6),0)} 噸。${ok?"買進速度在加快，和「把資產換成不怕制裁的形式」一致。":"買進速度沒有加快。"}圖是每月增持噸數。`,
-      rule:"近六個月的增持量大於前六個月算印證",src:"中國國家外匯管理局（官方數字，實際持有可能不同）"});
-  } else out.push(none("中國央行黃金儲備","放在國內就很難被扣押"));
-
-  // 3 共機
-  if (P?.last30&&P.monthly?.length>=13){
-    const full=P.monthly.slice(-13,-1), base=full.reduce((a,m)=>a+m.air,0)/full.reduce((a,m)=>a+m.n,0);
-    const df=(P.last30.air/base-1)*100, ok=df>=CN.plaSurge, yy=P.prev30?(P.last30.air/P.prev30.air-1)*100:null;
-    out.push({name:"共機臺海周邊架次",role:"經濟訊號要有軍事動向配合",ok,v:fmt(P.last30.air,1)+" 架次/日",d:`近 30 天平均　去年同期 ${P.prev30?fmt(P.prev30.air,1):"—"}`,
-      chart:bars(P.monthly.slice(-18),"air"),
-      read:`比近一年平均${df>=0?"高":"低"} ${fmt(Math.abs(df),0)}%${yy==null?"":`，比去年同期${yy>=0?"高":"低"} ${fmt(Math.abs(yy),0)}%`}。${ok?"活動突然升高，需要注意是不是演習。":"軍事活動沒有突然升高。"}圖是每月偵獲架次。`,
-      rule:`近 30 天日均高出近一年平均 ${CN.plaSurge}% 以上算印證`,
-      src:`資料至 ${P.date}　Source: ROC Ministry of National Defense; compilation: <a href="https://pla-tracker.skyfaring.net">Skyfaring's PLA Tracker</a>（<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>，已換算為月合計與日均）`});
-  } else out.push(none("共機臺海周邊架次","經濟訊號要有軍事動向配合"));
-
-  // 4 台幣
-  if (T){
-    const ok=T.chg_1m>=CN.twdWeak;
-    out.push({name:"台幣匯率",role:"每天更新，補美債資料晚兩個月的缺口",ok,v:fmt(T.val,2),d:`1 美元兌台幣　近一月 ${chgText(T.chg_1m,"%")}`,chart:spark(T.spark),
-      read:ok?"台幣短期明顯貶值，外資可能在撤出台灣。先對照美元指數：如果美元對所有貨幣都漲，就不是台灣獨有的風險。":"台幣沒有明顯急貶，市場還沒有反映台海風險。",
-      rule:`數字變大代表台幣貶值；近一個月貶值 ≥ ${CN.twdWeak}% 算印證`,src:`${T.date}　${T.source||""}`});
-  } else out.push(none("台幣匯率","每天更新，補美債資料晚兩個月的缺口"));
-  return out;
-}
+/* ───── 中國撤離美元警示：這裡只放摘要，完整分析在 china.html，判讀邏輯在 china.js ───── */
 async function loadChina(){
-  const get=async f=>{ try{ const r=await fetch(f+"?ts="+Date.now(),{cache:"no-store"}); return r.ok?await r.json():null; }catch(e){ return null; } };
-  const [c,w]=await Promise.all([get("china.json"),get("readiness.json")]);
-  CHINA=c||CHINA; READY=w||READY; renderChina();
+  const [c,r] = await loadChinaFiles(["china.json","readiness.json"]), A = analyzeChina(c,r,DATA);
+  if (!A) return;
+  document.getElementById("cn-bulb").className = "bulb "+A.w;
+  document.getElementById("cn-head").textContent = `戰備撤資燈 ${CN_LBL[A.w]}・資金避險燈 ${CN_LBL[A.f]}　${A.head}`;
 }
 
 async function load(){

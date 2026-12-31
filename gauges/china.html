@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>中國撤離美元警示</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#EDF0F1; --panel:#FFFFFF; --ink:#16222A; --muted:#5B6B74; --line:#D5DDE1;
+  --accent:#2F5D7C; --inset:#F5F7F8;
+  --g:#23875A; --y:#C98C0E; --r:#C23B2B; --off:#CBD3D8;
+  --g-bg:#E3F3EA; --y-bg:#FBF1DA; --r-bg:#F8E3E0; --spark-fill:rgba(47,93,124,.12);
+  --sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#0F161B; --panel:#172129; --ink:#E4EBEF; --muted:#93A4AE; --line:#2A3740;
+    --accent:#7FB0D2; --inset:#121B21;
+    --g:#3FBF83; --y:#E8B03A; --r:#EF6A57; --off:#33424C;
+    --g-bg:#16322A; --y-bg:#352B14; --r-bg:#3A1F1C; --spark-fill:rgba(127,176,210,.14);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0F161B; --panel:#172129; --ink:#E4EBEF; --muted:#93A4AE; --line:#2A3740;
+  --accent:#7FB0D2; --inset:#121B21;
+  --g:#3FBF83; --y:#E8B03A; --r:#EF6A57; --off:#33424C;
+  --g-bg:#16322A; --y-bg:#352B14; --r-bg:#3A1F1C; --spark-fill:rgba(127,176,210,.14);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.7;padding:28px 16px 48px}
+.wrap{max-width:1000px;margin:0 auto;display:grid;gap:30px}
+.wrap>*{min-width:0}
+h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.35;text-wrap:balance}
+a{color:var(--accent)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.top{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;justify-content:space-between}
+.top h1{font-size:19px;font-weight:700}
+.top nav{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px}.top nav a{text-decoration:none}.top nav a:hover{text-decoration:underline}
+
+/* 判斷 */
+.verdict{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px;display:grid;gap:22px}
+.v-hd{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center}
+.lamp{display:grid;justify-items:center;gap:6px;font-size:13px;font-weight:700}
+.bulb{width:64px;height:64px;border-radius:50%;background:var(--off);border:5px solid var(--panel);box-shadow:0 0 0 1px var(--line)}
+.bulb.g{background:var(--g);box-shadow:0 0 0 1px var(--line),0 0 24px -2px var(--g)}
+.bulb.y{background:var(--y);box-shadow:0 0 0 1px var(--line),0 0 24px -2px var(--y)}
+.bulb.r{background:var(--r);box-shadow:0 0 0 1px var(--line),0 0 24px -2px var(--r)}
+.v-hd h2{font-size:30px;font-weight:900}
+.by{font-size:13px;color:var(--muted)}
+.pts{margin:0;display:grid;gap:0}
+.pts div{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:4px 18px;padding:12px 0;border-top:1px solid var(--line)}
+.pts dt{font-weight:700}.pts dd{margin:0}
+@media (max-width:640px){.verdict{padding:20px}.v-hd{gap:14px}.v-hd h2{font-size:22px}.bulb{width:48px;height:48px}.pts div{grid-template-columns:1fr}}
+
+.sect{display:grid;gap:14px}
+.sect>h2{font-size:21px;font-weight:900}
+.lead{color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;display:grid;gap:14px;align-content:start;min-width:0}
+.chart{position:relative;min-width:0}
+.chart svg{display:block;width:100%;overflow:visible}
+.chart text{font-family:var(--sans);font-size:12px;fill:var(--muted)}
+.chart text.k{fill:var(--ink);font-weight:700}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--panel);font-size:12.5px;line-height:1.45;border-radius:6px;padding:5px 9px;white-space:nowrap;transform:translate(-50%,-100%);opacity:0}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--muted)}
+.key i{display:inline-block;width:22px;border-top:2.5px solid var(--accent);vertical-align:middle;margin-right:7px}
+.key i.d{border-top-style:dashed}.key i.d2{border-top-style:dotted}
+
+/* 走了多遠 */
+.road{display:grid;gap:6px}
+.track{height:14px;border-radius:7px;background:var(--inset);border:1px solid var(--line);overflow:hidden}
+.track i{display:block;height:100%;background:var(--accent)}
+.ends{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;color:var(--muted)}
+.ends span:last-child{text-align:right}
+
+/* 線索 */
+.clues{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 18px}
+.grp{display:grid;gap:12px;align-content:start;min-width:0}
+.grp>h3{font-size:16px}.grp>p{font-size:13.5px;color:var(--muted)}
+.clue{gap:12px}
+.q{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.q h4{margin:0;font-size:16.5px;font-weight:700;line-height:1.4}
+.ans{flex:none;font-size:13px;font-weight:700;border-radius:999px;padding:2px 11px;background:var(--inset);border:1px solid var(--line);color:var(--muted)}
+.ans.yes{background:var(--y-bg);border-color:transparent;color:var(--ink)}
+.ba{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:end;gap:4px 14px}
+.ba small{display:block;font-size:12.5px;color:var(--muted);line-height:1.4}
+.ba .was{font-size:19px;color:var(--muted)}.ba .arr{color:var(--muted);padding-bottom:3px}
+.ba .now{font-size:28px;font-weight:700;line-height:1.2}
+.ba .u{font-size:14px;font-family:var(--sans);font-weight:500}
+.say{font-size:14.5px}
+.meta{font-size:12.5px;color:var(--muted)}
+@media (max-width:760px){.clues{grid-template-columns:1fr}}
+
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+.two h3{font-size:16.5px}
+.cond{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.cond li{display:flex;gap:9px}.cond b{min-width:1.1em}.cond .no{color:var(--muted)}
+.big{font-size:26px;font-weight:700}
+details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 20px}
+summary{cursor:pointer;font-weight:700}
+.tbl{overflow-x:auto;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}th{color:var(--muted);font-weight:500}
+.foot{font-size:13px;color:var(--muted);display:grid;gap:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>中國撤離美元警示</h1>
+    <nav><a href="./">← 市場五儀表</a><a href="notes.html#china-war">這套理論的完整說明</a></nav>
+  </header>
+
+  <section class="verdict" aria-label="判斷">
+    <div class="v-hd">
+      <div class="lamp"><span class="bulb" id="bulb"></span><span id="bulb-t">—</span></div>
+      <div><h2 id="head">讀取資料中…</h2><p class="by" id="by"></p></div>
+    </div>
+    <dl class="pts" id="pts"></dl>
+  </section>
+
+  <section class="sect">
+    <h2>美債還剩多少，什麼時候碰到紅線</h2>
+    <p class="lead">外匯資產一旦開戰就可能被沒收，所以動手前會先把美債降到損失得起的水位。3,300 億美元大約就是那條線。</p>
+    <div class="panel">
+      <div class="road"><div class="track"><i id="road"></i></div>
+        <div class="ends"><span>2013 年高峰 13,200 億</span><span id="road-t"></span></div></div>
+      <div class="chart" id="main"></div>
+      <div class="key"><span><i></i>實際持有</span><span><i class="d"></i>照近一年速度</span><span><i class="d2"></i>照近半年速度</span><span>單位：億美元</span></div>
+      <p class="meta" id="main-src"></p>
+    </div>
+  </section>
+
+  <section class="sect">
+    <h2>四條線索</h2>
+    <p class="lead">只看美債，分不出是備戰還是單純分散風險。這四條線索各問一個問題，答「是」代表和備戰的說法一致，不代表證實。</p>
+    <div class="clues">
+      <div class="grp"><h3>錢在搬家嗎？</h3><p>慢線索，用月和年來看。如果要備戰，會提早好幾年開始。</p>
+        <article class="panel clue" id="c-fx"></article><article class="panel clue" id="c-gold"></article></div>
+      <div class="grp"><h3>眼前有動靜嗎？</h3><p>快線索，用天和週來看。如果動手在即，應該先反應在這裡。</p>
+        <article class="panel clue" id="c-pla"></article><article class="panel clue" id="c-twd"></article></div>
+    </div>
+  </section>
+
+  <section class="sect">
+    <h2>輔助資料</h2>
+    <div class="two">
+      <article class="panel"><div class="q"><h3>資金避險燈</h3><span class="ans" id="f-a">—</span></div>
+        <p class="say">美元強勢時中國還在減持，代表資金往避險方向跑，亞洲股市容易被賣。條件都成立才亮燈。</p>
+        <ul class="cond" id="f-c"></ul></article>
+      <article class="panel"><h3>外國央行放在 Fed 的美債</h3>
+        <div><span class="big num" id="cu-v">—</span> <span class="meta" id="cu-d"></span></div>
+        <div class="chart" id="cu"></div>
+        <p class="say">每週公布，可以比中國的月資料早一點看出方向。這是所有國家合計，不能當成中國的數字。</p></article>
+    </div>
+    <details><summary>每個月的持有量與增減</summary>
+      <div class="tbl"><table id="tbl"></table></div></details>
+  </section>
+
+  <footer class="foot">
+    <p><b>燈號怎麼定：</b>持債 3,600 億以下亮黃燈，3,300 億以下亮紅燈；照近一年速度 12 個月內會跌破 3,300 億，也先亮黃燈。最上面的判斷是 Claude 寫好的判讀規則，會跟著數據自動換結論。</p>
+    <p><b>多久更新：</b>美債每月中旬公布兩個月前的數字；外匯存底與黃金每月 7 日左右；共機每天；台幣與美元在交易日更新。</p>
+    <p><b>資料來源：</b>美國財政部 TIC 表 5、FRED WMTSECL1、中國國家外匯管理局、Yahoo Finance。共機架次 Source: ROC Ministry of National Defense; compilation: <a href="https://pla-tracker.skyfaring.net">Skyfaring's PLA Tracker</a>（<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>，已換算成日均）。</p>
+    <p>門檻是自訂的經驗值。本頁只是觀察框架，不構成任何投資建議。</p>
+  </footer>
+</div>
+
+<script src="china.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let A = null;
+const mIdx = m => +m.slice(0,4)*12 + +m.slice(5)-1;
+const short = m => `${m.slice(0,4)}/${+m.slice(5)}`;
+
+/* 滑過圖表時顯示最近一點的數值 */
+function hover(el, pts, H){
+  const tip = document.createElement("div"); tip.className = "tip"; el.appendChild(tip);
+  const dot = el.querySelector(".hv");
+  const show = x => { const p = pts.reduce((a,b)=>Math.abs(b.x-x)<Math.abs(a.x-x)?b:a);
+    tip.textContent = p.t; tip.style.opacity = 1; tip.style.top = (p.y-10)+"px";
+    const w = tip.offsetWidth/2; tip.style.left = Math.min(Math.max(p.x,w),el.clientWidth-w)+"px";
+    if (dot){ dot.setAttribute("cx",p.x); dot.setAttribute("cy",p.y); dot.style.opacity = 1; } };
+  el.onpointermove = el.onpointerdown = e => show(e.clientX-el.getBoundingClientRect().left);
+  el.onpointerleave = () => { tip.style.opacity = 0; if (dot) dot.style.opacity = 0; };
+}
+
+function mainChart(){
+  const el = $("main"), W = el.clientWidth, H = W<560?270:330, L = 46, R = 12, T = 26, B = 28;
+  const act = A.rows.slice(-37), i0 = mIdx(act[0].m), iL = mIdx(A.last.m);
+  const ends = [A.p12,A.p6].map(p => A.hit(CN.red,p)).filter(Boolean).map(mIdx);
+  const i1 = Math.min(iL+60, Math.max(iL+12, mIdx("2028-12"), ...ends.map(e=>e+3)));
+  const hi = Math.ceil(Math.max(...act.map(r=>cnYi(r.china)))/1000)*1000, lo = Math.min(2000, Math.floor(A.cn/1000)*1000);
+  const x = i => L+(i-i0)/(i1-i0)*(W-L-R), y = v => T+(hi-v)/(hi-lo)*(H-T-B);
+  let g = "";
+  const q0 = mIdx("2028-10"), q1 = mIdx("2028-12");
+  if (q1<=i1 && q0>iL) g += `<rect x="${x(q0)}" y="${T}" width="${x(q1)-x(q0)}" height="${H-T-B}" fill="var(--spark-fill)"/><text x="${Math.min(x(q1),W-R)}" y="${T-8}" text-anchor="end">2028 第四季特別留意</text>`;
+  for (let v=lo; v<=hi; v+=1000) g += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${cnFmt(v)}</text>`;
+  for (let i=i0; i<=i1; i++) if (i%12===0) g += `<line x1="${x(i)}" x2="${x(i)}" y1="${H-B}" y2="${H-B+5}" stroke="var(--muted)"/><text x="${x(i)}" y="${H-8}" text-anchor="middle">${i/12} 年</text>`;
+  [[CN.yellow,"--y","黃線 3,600",-6],[CN.red,"--r","紅線 3,300",16]].forEach(([v,c,t,d]) => g += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(${c})" stroke-width="2"/><text class="k" x="${L+4}" y="${y(v)+d}">${t}</text>`);
+  [[A.p12,"8 5"],[A.p6,"2 5"]].forEach(([p,da]) => { if (p>=0||A.cn<=CN.red) return;
+    const n = Math.min((A.cn-CN.red)/-p, i1-iL), v = A.cn+p*n, h = A.hit(CN.red,p);
+    g += `<line x1="${x(iL)}" y1="${y(A.cn)}" x2="${x(iL+n)}" y2="${y(v)}" stroke="var(--accent)" stroke-width="2" stroke-dasharray="${da}" stroke-linecap="round"/>`;
+    if (mIdx(h)<=i1) g += `<circle cx="${x(iL+n)}" cy="${y(v)}" r="5" fill="var(--accent)" stroke="var(--panel)" stroke-width="2"/><text class="k" x="${x(iL+n)}" y="${y(v)+19}" text-anchor="middle">${short(h)}</text>`; });
+  const pts = act.map(r => ({x:x(mIdx(r.m)), y:y(cnYi(r.china)), t:`${short(r.m)}　${cnFmt(cnYi(r.china))} 億`}));
+  g += `<path d="${pts.map((p,i)=>(i?"L":"M")+p.x.toFixed(1)+" "+p.y.toFixed(1)).join("")}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>`;
+  const e = pts[pts.length-1];
+  g += `<circle cx="${e.x}" cy="${e.y}" r="5.5" fill="var(--accent)" stroke="var(--panel)" stroke-width="2"/><text class="k" x="${e.x+10}" y="${e.y-9}" style="font-size:14px">現在 ${cnFmt(A.cn)}</text><circle class="hv" r="5" fill="var(--panel)" stroke="var(--accent)" stroke-width="2" style="opacity:0"/>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="中國持有美債走勢與推估，現在 ${cnFmt(A.cn)} 億美元">${g}</svg>`;
+  hover(el, pts, H);
+}
+
+function line(el, vals, tips, label){
+  const W = el.clientWidth, H = 62, p = 7, lo = Math.min(...vals), hi = Math.max(...vals), rg = (hi-lo)||1;
+  const pts = vals.map((v,i)=>({x:p+i*(W-2*p)/(vals.length-1), y:H-p-(v-lo)/rg*(H-2*p), t:tips[i]})), e = pts[pts.length-1];
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${label}"><path d="${pts.map((q,i)=>(i?"L":"M")+q.x.toFixed(1)+" "+q.y.toFixed(1)).join("")}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/><circle cx="${e.x}" cy="${e.y}" r="4.5" fill="var(--accent)" stroke="var(--panel)" stroke-width="2"/><circle class="hv" r="4.5" fill="var(--panel)" stroke="var(--accent)" stroke-width="2" style="opacity:0"/></svg>`;
+  hover(el, pts, H);
+}
+function bars(el, rows, unit, label, d){
+  const W = el.clientWidth, H = 84, B = 18, T = 4, bw = W/rows.length, hi = Math.max(...rows.map(r=>r.v))||1;
+  const pts = rows.map((r,i)=>{ const h = Math.max(2,Math.max(0,r.v)/hi*(H-B-T)); return {x:i*bw+bw/2, y:H-B-h, h, t:`${short(r.m)}　${cnFmt(r.v,d)} ${unit}`}; });
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${label}">`+
+    pts.map(q=>{const w=Math.min(bw-3,24),r=Math.min(3,q.h),x=q.x-w/2; return `<path d="M${x} ${H-B}V${q.y+r}q0 ${-r} ${r} ${-r}H${x+w-r}q${r} 0 ${r} ${r}V${H-B}Z" fill="var(--accent)"/>`;}).join("")+
+    `<text x="0" y="${H-3}">${short(rows[0].m)}</text><text x="${W}" y="${H-3}" text-anchor="end">${short(rows[rows.length-1].m)}</text></svg>`;
+  hover(el, pts, H);
+}
+
+function clue(id, c, q, o){
+  const el = $("c-"+id);
+  if (c.ok==null){ el.innerHTML = `<div class="q"><h4>${q}</h4><span class="ans">沒有資料</span></div><p class="meta">等下次自動更新後顯示。</p>`; return; }
+  el.innerHTML = `<div class="q"><h4>${q}</h4><span class="ans ${c.ok?"yes":""}">${c.ok?"✓ 是":"✗ 否"}</span></div>
+    <div class="ba"><div><small>${o.wasL}</small><span class="was num">${o.was}</span></div><span class="arr">→</span><div><small>${o.nowL}</small><span class="now num">${o.now}</span> <span class="u">${o.u}</span></div></div>
+    <p class="say">${o.say}</p><div class="chart"></div><p class="meta">${o.meta}</p>`;
+  o.draw(el.querySelector(".chart"));
+}
+
+function render(){
+  if (!A) return;
+  $("bulb").className = "bulb "+A.w; $("bulb-t").textContent = CN_LBL[A.w];
+  $("head").textContent = A.head;
+  $("by").textContent = `Claude 的判斷，隨數據自動更新。美債資料到 ${cnYm(A.last.m)}${A.clue.pla.date?`，共機資料到 ${A.clue.pla.date}`:""}`;
+  $("pts").innerHTML = A.points.map(([t,d])=>`<div><dt>${t}</dt><dd>${d}</dd></div>`).join("");
+
+  const pct = Math.min(100,Math.max(0,(CN.peak-A.cn)/(CN.peak-CN.red)*100));
+  $("road").style.width = pct+"%"; $("road-t").textContent = pct>=100 ? "已到紅線 3,300 億" : `往紅線的路已走了 ${cnFmt(pct)}%`;
+  mainChart();
+  const d1 = A.cn-cnYi(A.rows[A.rows.length-2].china), per = p => `${p<0?"減少":"增加"} ${cnFmt(Math.abs(p))} 億`;
+  $("main-src").textContent = `${cnYm(A.last.m)}底比前一個月${per(d1)}。近一年平均每月${per(A.p12)}，近半年平均每月${per(A.p6)}。推估是把過去的速度直線延伸，不是預測。`;
+
+  const {fx,gold,pla,twd} = A.clue;
+  clue("fx", fx, "美債換成了別的資產嗎？", {wasL:"一年前",was:cnFmt(fx.s0||0,1)+"%",nowL:"現在",now:cnFmt(fx.s1||0,1)+"%",u:"美債占外匯存底",
+    say: fx.ok?`外匯存底總額一年變化 ${fx.chg>0?"+":""}${cnFmt(fx.chg||0,1)}%，沒有跟著掉。錢還在，只是不放美債了。`:fx.drop?`外匯存底也變了 ${cnFmt(fx.chg||0,1)}%，比較像賣債護匯率。`:"占比沒有明顯下降。",
+    meta:`占比一年降 ${CN.shareDrop} 個百分點以上，而且存底總額沒明顯減少，才算「是」。資料到 ${fx.m}`,
+    draw:el=>line(el,fx.pts.map(p=>p.v),fx.pts.map(p=>`${short(p.m)}　${cnFmt(p.v,1)}%`),"美債占外匯存底比重走勢")});
+  clue("gold", gold, "黃金買得更快了嗎？", {wasL:"前半年買進",was:cnFmt(gold.q6||0),nowL:"近半年買進",now:cnFmt(gold.r6||0),u:"噸",
+    say:`央行黃金儲備共 ${cnFmt(gold.now||0)} 噸。放在國內的黃金很難被外國扣押。`,
+    meta:`近半年買得比前半年多，才算「是」。圖是每月買進噸數，資料到 ${gold.m}`,
+    draw:el=>bars(el,gold.pts,"噸","每月黃金買進噸數",1)});
+  clue("pla", pla, "共機突然變多了嗎？", {wasL:"近一年平均",was:cnFmt(pla.base||0,1),nowL:"近 30 天",now:cnFmt(pla.now||0,1),u:"架次／天",
+    say:(pla.ok?"活動突然升高。先確認是不是例行演習。":"軍事活動沒有突然升高。")+(pla.prev?`去年同期是每天 ${cnFmt(pla.prev,1)} 架次。`:""),
+    meta:`比近一年平均多 ${CN.plaSurge}% 以上，才算「是」。圖是每月日均，資料到 ${pla.date}`,
+    draw:el=>bars(el,pla.pts,"架次／天","共機每月日均架次",1)});
+  clue("twd", twd, "台幣在急貶嗎？", {wasL:"一個月前",was:cnFmt(twd.ago||0,2),nowL:"現在",now:cnFmt(twd.now||0,2),u:"台幣換 1 美元",
+    say:twd.ok?`一個月貶了 ${cnFmt(twd.chg,1)}%，外資可能在撤出。先看美元是不是對所有貨幣都漲。`:`一個月${twd.chg>=0?"貶":"升"} ${cnFmt(Math.abs(twd.chg||0),1)}%，市場還沒有反映台海風險。`,
+    meta:`一個月貶 ${CN.twdWeak}% 以上，才算「是」。線往上代表台幣變弱，圖是近三個月，資料到 ${twd.date}`,
+    draw:el=>line(el,twd.pts,twd.pts.map(v=>cnFmt(v,2)),"台幣匯率近三個月走勢")});
+
+  $("f-a").textContent = CN_LBL[A.f];
+  const li = (ok,t) => `<li class="${ok?"":"no"}"><b>${ok?"✓":"✗"}</b><span>${t}</span></li>`;
+  $("f-c").innerHTML = li(A.c1,`美元指數高於 ${CN.dxyLevel}（現在 ${A.dx?cnFmt(A.dx.val,1):"—"}）`)+
+    li(A.c2,`美元一個月漲超過 ${CN.dxyRise}%（現在 ${A.dx?(A.dx.chg_1m>0?"+":"")+cnFmt(A.dx.chg_1m,1)+"%":"—"}）`)+
+    li(A.cn<=CN.yellow,`中國持債 ${cnFmt(CN.yellow)} 億以下（低於 ${cnFmt(CN.red)} 億轉紅燈）`);
+  const cu = A.custody;
+  if (cu?.v?.length>4){ const v = cu.v.slice(-26), d = cu.d.slice(-26), n = cu.v.length-1, dd = cnYi(cu.v[n])-cnYi(cu.v[n-4]);
+    $("cu-v").textContent = cnFmt(cnYi(cu.v[n]))+" 億"; $("cu-d").textContent = `${cu.d[n]}，近四週${dd<0?"減少":"增加"} ${cnFmt(Math.abs(dd))} 億`;
+    line($("cu"),v,v.map((x,i)=>`${d[i]}　${cnFmt(cnYi(x))} 億`),"外國央行託管美債近半年走勢"); }
+
+  $("tbl").innerHTML = "<tr><th>月底</th><th>中國（億美元）</th><th>比上月</th><th>%</th><th>中國＋比利時</th></tr>"+A.rows.slice().reverse().map((r,i,a)=>{
+    const p = a[i+1], c = cnYi(r.china), d = p?c-cnYi(p.china):null, sg = v => (v>0?"+":"")+cnFmt(v);
+    return `<tr><td>${short(r.m)}</td><td>${cnFmt(c)}</td><td>${d==null?"—":sg(d)}</td><td>${p?(d>0?"+":"")+cnFmt((r.china/p.china-1)*100,1)+"%":"—"}</td><td>${r.belgium!=null?cnFmt(cnYi(r.china+r.belgium)):"—"}</td></tr>`;}).join("");
+}
+async function load(){
+  const [c,r,d] = await loadChinaFiles(["china.json","readiness.json","data.json"]);
+  const n = analyzeChina(c,r,d);
+  if (n){ A = n; render(); } else if (!A) $("head").textContent = "讀不到資料，請稍後重新整理";
+}
+load(); setInterval(load, 10*60*1000);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) load(); });
+let rz, lw = innerWidth; addEventListener("resize",()=>{ if (innerWidth===lw) return; lw = innerWidth; clearTimeout(rz); rz = setTimeout(render,150); });
+</script>
+</body>
+</html>
