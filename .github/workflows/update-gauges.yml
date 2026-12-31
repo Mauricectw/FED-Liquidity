@@ -30,7 +30,7 @@ jobs:
       - name: Fetch latest quotes
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
-        run: python gauges/fetch_gauges.py
+        run: python gauges/probe.py
 
       - name: Fetch signals for the verdict page
         continue-on-error: true   # 補充數據失敗時，五儀表仍照常更新
