@@ -19,9 +19,11 @@ Action 驗證**：repo → Actions → 選 "Update liquidity data" → Run workf
 
 ## 市場五儀表（`gauges/`）
 
-- `gauges/index.html` — VIX / 美元指數 / 原油 / 黃金 / 10 年期殖利率的紅黃綠燈儀表板，開啟時 fetch 同目錄的 `data.json`，開著時每 10 分鐘重讀。
+- `gauges/index.html` — 市場五儀表：最上面是判斷，下面是 VIX、美元、原油、黃金、10 年期殖利率五個指標離變燈多遠。開啟時 fetch 同目錄的 `data.json`，開著時每 10 分鐘重讀。
+- `gauges/flow.html` — 傳導分析：今天哪些規則應驗、哪些例外，加上傳導地圖與利率細看。
+- `gauges/gauges.js` — 五燈門檻、結論文字與傳導規則，上面兩頁共用。`gauges/ui.js`（圖表）與 `gauges/page.css`（樣式）則和中國頁共用。
 - `gauges/china.html` — 中國撤離美元警示：最上面是判斷，下面是美債水位推估與四條線索。門檻與判讀文字集中在 `gauges/china.js`，主頁的摘要列也用同一份。
 - `gauges/fetch_gauges.py` — 從 Yahoo Finance 抓報價（VIX、原油、10Y 失敗時改用 FRED 免 Key CSV），另從 FRED 抓 2Y、10Y−2Y、10 年期 TIPS 實質利率，寫出 `gauges/data.json`；另從美國財政部 TIC 表 5 抓中國、比利時持有美債（月資料，逐月累積歷史），從 FRED 抓外國央行託管美債（WMTSECL1，週資料），寫出 `gauges/china.json`；戰備撤資燈的印證指標（中國外匯存底與黃金來自國家外匯管理局，共機架次來自 [Skyfaring's PLA Tracker](https://pla-tracker.skyfaring.net)，CC BY 4.0）寫出 `gauges/readiness.json`。只用標準函式庫。
 - `.github/workflows/update-gauges.yml` — 美股交易日每小時跑一次，另在收盤後與亞洲早盤各跑一次；可在 Actions → "Update market gauges" → Run workflow 手動測試。
-- `gauges/notes.md` — 總經傳導筆記，`gauges/notes.html` 會讀取並顯示；指標卡的「為什麼」、今天應驗的傳導與傳導地圖都連到這裡。要改筆記直接編輯這個檔案。
+- `gauges/notes.md` — 總經傳導筆記，`gauges/notes.html` 會讀取並顯示；指標卡的「為什麼看它」與傳導分析都連到這裡。要改筆記直接編輯這個檔案。
 - 網址：GitHub Pages 啟用後為 `https://mauricectw.github.io/FED-Liquidity/gauges/`。

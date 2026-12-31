@@ -6,697 +6,107 @@
 <title>市場五儀表</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap">
-<style>
-:root{
-  color-scheme:light;
-  --bg:#EDF0F1; --panel:#FFFFFF; --ink:#16222A; --muted:#5B6B74; --line:#D5DDE1;
-  --accent:#2F5D7C; --inset:#F5F7F8;
-  --g:#23875A; --y:#C98C0E; --r:#C23B2B; --off:#CBD3D8;
-  --g-bg:#E3F3EA; --y-bg:#FBF1DA; --r-bg:#F8E3E0; --spark-fill:rgba(47,93,124,.12);
-  --sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
-  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    color-scheme:dark;
-    --bg:#0F161B; --panel:#172129; --ink:#E4EBEF; --muted:#93A4AE; --line:#2A3740;
-    --accent:#7FB0D2; --inset:#121B21;
-    --g:#3FBF83; --y:#E8B03A; --r:#EF6A57; --off:#33424C;
-    --g-bg:#16322A; --y-bg:#352B14; --r-bg:#3A1F1C; --spark-fill:rgba(127,176,210,.14);
-  }
-}
-:root[data-theme="dark"]{
-  color-scheme:dark;
-  --bg:#0F161B; --panel:#172129; --ink:#E4EBEF; --muted:#93A4AE; --line:#2A3740;
-  --accent:#7FB0D2; --inset:#121B21;
-  --g:#3FBF83; --y:#E8B03A; --r:#EF6A57; --off:#33424C;
-  --g-bg:#16322A; --y-bg:#352B14; --r-bg:#3A1F1C; --spark-fill:rgba(127,176,210,.14);
-}
-*{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.65;padding:28px 16px 48px;}
-.wrap{max-width:1080px;margin:0 auto;display:grid;gap:22px}
-h1,h2,h3{margin:0;text-wrap:balance;line-height:1.3}
-p{margin:0}
-.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
-.eyebrow{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:500}
-header{display:grid;gap:8px}
-header h1{font-size:30px;font-weight:900;letter-spacing:.02em}
-header .sub{color:var(--muted);max-width:62ch}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
-.chip{font-size:12.5px;padding:3px 10px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--muted)}
-
-/* summary console */
-.console{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:26px}
-@media (max-width:760px){.console{grid-template-columns:1fr}}
-.lamps{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;background:var(--inset);border:1px solid var(--line);border-radius:12px;padding:16px 8px}
-.lamp{display:grid;justify-items:center;gap:6px;text-align:center}
-.bulb{width:38px;height:38px;border-radius:50%;background:var(--off);border:3px solid var(--panel);box-shadow:0 0 0 1px var(--line)}
-.bulb.g{background:var(--g);box-shadow:0 0 0 1px var(--line),0 0 16px -2px var(--g)}
-.bulb.y{background:var(--y);box-shadow:0 0 0 1px var(--line),0 0 16px -2px var(--y)}
-.bulb.r{background:var(--r);box-shadow:0 0 0 1px var(--line),0 0 16px -2px var(--r)}
-.lamp b{font-size:13px}
-.lamp span{font-size:11.5px;color:var(--muted)}
-.verdict{display:grid;gap:10px;align-content:start}
-.verdict h2{font-size:22px;font-weight:900}
-.meter{display:grid;gap:6px}
-.bar{height:10px;border-radius:6px;background:linear-gradient(90deg,var(--r),var(--y) 50%,var(--g));position:relative}
-.bar i{position:absolute;top:-5px;width:4px;height:20px;border-radius:2px;background:var(--ink);transform:translateX(-50%);transition:left .4s}
-.bar-lbl{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
-.groups{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.grp{background:var(--inset);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13.5px}
-.grp b{display:block;font-size:12px;color:var(--muted);font-weight:500;letter-spacing:.06em}
-
-/* gauges */
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:12px;align-content:start;border-top:5px solid var(--off)}
-.card.g{border-top-color:var(--g)} .card.y{border-top-color:var(--y)} .card.r{border-top-color:var(--r)}
-.card-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-.card-hd h3{font-size:18px;font-weight:700}
-.card-hd .role{font-size:12.5px;color:var(--muted)}
-.pill{font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap}
-.pill.g{background:var(--g-bg);color:var(--g)} .pill.y{background:var(--y-bg);color:var(--y)} .pill.r{background:var(--r-bg);color:var(--r)}
-.fig{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
-.fig .v{font-size:30px;font-weight:700}
-.fig .d{font-size:13.5px}
-.up{color:var(--r)} .dn{color:var(--g)}
-.read{font-size:14px}
-.rule{font-size:12.5px;color:var(--muted);background:var(--inset);border-radius:8px;padding:8px 10px}
-
-/* advice */
-.two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px}
-@media (max-width:760px){.two{grid-template-columns:1fr}}
-.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;display:grid;gap:12px;align-content:start}
-.box h2{font-size:18px}
-.box ul{margin:0;padding-left:1.2em;display:grid;gap:8px}
-.watch td,.watch th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:13.5px;vertical-align:top}
-.watch th{font-size:12px;color:var(--muted);font-weight:500}
-.tbl{overflow-x:auto}
-table{border-collapse:collapse;width:100%}
-.foot{font-size:12.5px;color:var(--muted);display:grid;gap:6px}
-.foot a{color:var(--accent)}
-.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-button{font:inherit;font-size:13px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
-button:hover{border-color:var(--accent)}
-@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
-.spark{display:block;width:100%;height:44px}
-.src{font-size:11.5px;color:var(--muted)}
-.sel{display:grid;gap:3px;font-size:11.5px;color:var(--muted)}
-.sel select{font:inherit;font-size:14px;padding:6px 8px;border-radius:7px;border:1px solid var(--line);background:var(--inset);color:var(--ink);width:100%}
-.sel select:focus{outline:2px solid var(--accent);outline-offset:1px}
-.chip.warn{color:var(--r);border-color:var(--r)}
-body{margin:0}
-@media (max-width:400px){.cards{grid-template-columns:1fr}}
-.cards{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
-.chip.link{color:var(--accent);border-color:var(--accent);text-decoration:none;font-weight:500}
-.chip.link:hover{background:var(--inset)}
-.why{font-size:13.5px;border-top:1px dashed var(--line);padding-top:8px}
-.why summary{cursor:pointer;color:var(--accent);font-weight:500}
-.why p{margin:8px 0 6px}
-.why ul{margin:0;padding-left:1.2em;display:grid;gap:3px}
-.why a,.more,.rules a{color:var(--accent)}
-.more{font-size:13px;text-decoration:none;font-weight:500}
-.more:hover{text-decoration:underline}
-.sect{display:grid;gap:12px}
-.sect-hd{display:grid;gap:4px}
-.sect-hd h2{font-size:20px;font-weight:900}
-.sect-hd p,.hint{color:var(--muted);font-size:13.5px}
-.card.neutral{border-top-color:var(--accent)}
-.stage{display:grid;gap:4px;font-size:14px;background:var(--inset);border-radius:8px;padding:10px 12px}
-.stage b{color:var(--accent)}
-.cn-strip{display:flex;align-items:center;gap:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 20px;color:var(--ink);text-decoration:none}
-.cn-strip:hover{border-color:var(--accent)}
-.cn-strip .bulb{flex:none}
-.cn-txt{display:grid;gap:2px;flex:1;min-width:0}.cn-txt b{font-size:17px}.cn-txt span{font-size:14px;color:var(--muted)}
-.cn-go{color:var(--accent);font-size:13.5px;font-weight:500;white-space:nowrap}
-@media (max-width:560px){.cn-strip{flex-wrap:wrap}.cn-go{width:100%}}
-
-.rules{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.rl{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--inset)}
-.rl .pill{min-width:56px;text-align:center}
-.rl .pill:not(.g):not(.y){background:var(--panel);color:var(--muted);border:1px solid var(--line)}
-.rl b{font-size:14.5px}
-.rl p{font-size:13.5px;margin-top:2px}
-.legend{display:flex;gap:16px;font-size:12.5px;color:var(--muted)}
-.lg{display:inline-block;width:18px;height:0;border-top:2.5px solid;vertical-align:middle;margin-right:6px}
-.lg.g{border-color:var(--g)} .lg.y{border-color:var(--y)} .lg.n{border-color:var(--muted);border-top-style:dashed}
-.map-wrap{overflow-x:auto;background:var(--inset);border:1px solid var(--line);border-radius:12px}
-#map{display:block;width:100%;min-width:680px;height:auto}
-#map .edge{cursor:pointer;outline:none}
-#map .edge:hover path:nth-child(2),#map .edge:focus path:nth-child(2){stroke-width:3}
-#map .elb{font-size:11.5px;fill:var(--muted);font-family:var(--sans)}
-#map .edge.sel .elb{fill:var(--ink);font-weight:700}
-#map .nlb{font-size:13px;font-weight:700;fill:var(--ink);font-family:var(--sans)}
-#map .nv{font-size:12px;fill:var(--muted);font-family:var(--mono)}
-#map .nv.up,#map .nv.dn{fill:var(--ink);font-weight:700}
-.map-detail{display:grid;gap:8px;border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--panel)}
-.map-detail h3{font-size:16px}
-</style>
-
+<link rel="stylesheet" href="page.css">
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <span class="eyebrow">OIL 看成本 · DXY 看資金 · VIX 看情緒 · GOLD 看避險 · YIELD 看利率</span>
+  <header class="top">
     <h1>市場五儀表</h1>
-    <p class="sub">單一指標很少決定行情。五個儀表開始朝同一個方向走時，趨勢通常比較明確。這頁把五個指標各自亮燈，再看它們是否同步。</p>
-    <div class="chips">
-      <span class="chip" id="asof">載入最新報價中…</span>
-      <span class="chip" id="spx"></span>
-      <span class="chip warn" id="stale" hidden></span>
-      <a class="chip link" href="notes.html">總經傳導筆記 →</a>
-      <a class="chip link" href="china.html">中國撤離美元警示 →</a>
-      <a class="chip link" href="../">← Liquidity War Room</a>
-    </div>
+    <nav><a href="../">← Liquidity War Room</a><a href="flow.html">傳導分析</a><a href="china.html">中國撤離美元警示</a><a href="notes.html">總經傳導筆記</a></nav>
   </header>
 
-  <section class="console" aria-label="總覽">
-    <div style="display:grid;gap:12px;align-content:start">
-      <span class="eyebrow">五燈總覽　綠＝有利風險資產　黃＝中性／需觀察　紅＝壓力</span>
-      <div class="lamps" id="lamps"></div>
-      <div class="meter">
-        <div class="bar"><i id="needle" style="left:50%"></i></div>
-        <div class="bar-lbl"><span>壓力同步</span><span>訊號分歧</span><span>順風同步</span></div>
-      </div>
-    </div>
-    <div class="verdict">
-      <span class="eyebrow">同步判讀</span>
-      <h2 id="v-title">—</h2>
-      <p id="v-body"></p>
-      <div class="groups">
-        <div class="grp"><b>情緒面　VIX＋黃金</b><span id="g-mood"></span></div>
-        <div class="grp"><b>資金與成本　DXY＋殖利率＋油</b><span id="g-macro"></span></div>
-      </div>
-    </div>
+  <section class="verdict" aria-label="判斷">
+    <div><h2 id="head" class="hl">讀取資料中…</h2><p class="by" id="by"></p></div>
+    <div class="five" id="five"></div>
+    <div class="sync"><div class="bar"><i id="needle" style="left:50%"></i></div>
+      <div class="ends"><span>五燈都是壓力</span><span>分歧</span><span>五燈都順風</span></div></div>
+    <dl class="pts" id="pts"></dl>
   </section>
 
-  <section class="cards" id="cards" aria-label="五個指標"></section>
-
-  <section class="sect" aria-labelledby="h-rates">
-    <div class="sect-hd"><h2 id="h-rates">利率細看</h2><p>筆記裡一直用到的三個數字：短端、曲線形狀、實質利率。不亮燈，用來解釋上面的燈號。</p></div>
-    <div class="cards">
-      <article class="card neutral" id="rc-y2"><div class="card-hd"><div><h3>2 年期殖利率</h3><div class="role">短端：看 Fed</div></div></div>
-        <div class="fig"><span class="v num">—</span><span class="d num"></span></div><div class="sp"></div>
-        <p class="read">短端完全是在反映市場對 Fed 接下來一兩年利率的押注。短端上升，美元的利差吸引力提高。</p>
-        <a class="more" href="notes.html#short-long">短端與長端的差別 →</a><p class="src"></p></article>
-      <article class="card neutral" id="rc-curve"><div class="card-hd"><div><h3>10Y−2Y 利差</h3><div class="role">殖利率曲線的形狀</div></div></div>
-        <div class="fig"><span class="v num">—</span><span class="d num"></span></div><div class="sp"></div>
-        <p class="stage"><b id="curve-stage">—</b><span id="curve-text"></span></p>
-        <a class="more" href="notes.html#curve">殖利率曲線的四個階段 →</a><p class="src"></p></article>
-      <article class="card neutral" id="rc-real10"><div class="card-hd"><div><h3>10 年期 TIPS 實質利率</h3><div class="role">扣掉通膨預期的真實回報</div></div></div>
-        <div class="fig"><span class="v num">—</span><span class="d num"></span></div><div class="sp"></div>
-        <p class="read">實質利率 = 名目殖利率 − 通膨預期。TIPS 殖利率往上噴，黃金通常要倒大楣；往下掉，黃金容易噴出。</p>
-        <a class="more" href="notes.html#real-rate">實質利率的兩種劇本 →</a><p class="src"></p></article>
+  <section class="sect">
+    <h2>五個指標，五個問題</h2>
+    <p class="lead">色條上的黑線是現在的位置，一眼就能看出離變燈還有多遠。</p>
+    <div class="clues">
+      <div class="grp"><h3>情緒：市場在害怕嗎？</h3><p>看保險有多貴，還有錢有沒有躲進黃金。</p>
+        <article class="panel clue" id="i-vix"></article><article class="panel clue" id="i-gold"></article><article class="panel clue" id="i-spx"></article></div>
+      <div class="grp"><h3>資金與成本：錢變緊了嗎？</h3><p>看錢往哪裡流、借錢多貴、能源成本多高。</p>
+        <article class="panel clue" id="i-dxy"></article><article class="panel clue" id="i-y10"></article><article class="panel clue" id="i-oil"></article></div>
     </div>
   </section>
 
-  <a class="cn-strip" id="cn-strip" href="china.html" aria-label="中國撤離美元警示，看完整分析">
-    <span class="bulb" id="cn-bulb"></span>
-    <span class="cn-txt"><b>中國撤離美元警示</b><span id="cn-head">看中國是不是在把美債降到「被沒收也承受得起」的水位</span></span>
-    <span class="cn-go">看完整分析 →</span>
-  </a>
-
-  <section class="box" aria-labelledby="h-rules">
-    <div class="sect-hd"><h2 id="h-rules">今天應驗了哪幾條傳導</h2><p id="rules-sum"></p></div>
-    <p class="hint">用近一個月的變化，逐條比對筆記裡的傳導規則。「例外」不代表規則錯了，而是有更強的力量蓋過它，通常最值得研究。</p>
-    <ul class="rules" id="rules"></ul>
+  <section class="sect">
+    <h2>接下來盯什麼</h2>
+    <p class="lead">依照離變燈的遠近排序（已換算各指標平常的波動大小），最上面的最容易先變。</p>
+    <div class="panel"><div class="tbl" style="margin:0"><table class="watch" id="watch"></table></div></div>
   </section>
 
-  <section class="box" aria-labelledby="h-map">
-    <div class="sect-hd"><h2 id="h-map">傳導地圖</h2><p>方塊裡是近一個月的方向。點任何一條線，下面會說明這條傳導今天有沒有發生。</p></div>
-    <div class="legend"><span><i class="lg g"></i>應驗</span><span><i class="lg y"></i>例外</span><span><i class="lg n"></i>不明顯</span></div>
-    <div class="map-wrap"><svg id="map" viewBox="0 0 810 400" role="img" aria-label="總經傳導地圖"></svg></div>
-    <div class="map-detail" id="map-detail"></div>
-  </section>
-
-  <section class="two">
-    <div class="box">
-      <h2>現在該怎麼看</h2>
-      <ul id="advice"></ul>
-    </div>
-    <div class="box">
-      <h2>接下來盯的轉折點</h2>
-      <div class="tbl"><table class="watch">
-        <thead><tr><th>指標</th><th>觸發條件</th><th>代表意義</th></tr></thead>
-        <tbody>
-          <tr><td>VIX</td><td class="num">升破 18，再破 25</td><td>情緒開始緊張，燈號轉黃、轉紅；&gt;35 為極端恐慌，常是情緒轉折區</td></tr>
-          <tr><td>10Y</td><td>一個月升幅超過 30bp，或水位 &gt;5.25%</td><td>資金成本壓力，股市容易承壓</td></tr>
-          <tr><td>DXY</td><td>一個月漲幅超過 1%</td><td>資金回流美元，新興市場與商品承壓</td></tr>
-          <tr><td>原油</td><td>出現關鍵長黑，或一個月漲跌超過 15%</td><td>長黑＝供給衝擊退潮；急漲＝成本壓力；崩跌＝需求疑慮</td></tr>
-          <tr><td>黃金</td><td>股市跌＋黃金漲</td><td>資金轉進避險，確認風險偏好反轉</td></tr>
-        </tbody>
-      </table></div>
+  <section class="sect">
+    <h2>想知道為什麼</h2>
+    <div class="strips">
+      <a class="strip" href="flow.html"><div><b>傳導分析</b><span id="flow-s">今天哪些規則應驗、哪些出現例外</span></div><em>看傳導地圖 →</em></a>
+      <a class="strip" href="china.html"><span class="bulb" id="cn-b"></span><div><b>中國撤離美元警示</b><span id="cn-s">看中國是不是在把美債降到損失得起的水位</span></div><em>看完整分析 →</em></a>
     </div>
   </section>
 
   <footer class="foot">
-    <p><b>更新方式：</b>GitHub Actions 在美股交易日排定每小時抓一次報價，但 GitHub 常延後或略過排程，實際大約一天 3 次，請看最上方的更新時間；這頁每次開啟都讀取最新一份，開著時每 10 分鐘自動重讀。報價來自 Yahoo Finance（VIX、原油、10Y 抓不到時改用 FRED），期貨與盤中價可能有延遲。</p>
     <p><b>門檻說明：</b>以近一個月變化為主、絕對水位為輔。VIX 看水位（&lt;18 綠、18–25 黃、&gt;25 紅）；DXY 看月變化（&lt;−1% 綠、±1% 黃、&gt;+1% 紅）；原油依上漲原因判讀，需求推升在 +15% 內為綠，供給推升超過 +5% 為黃、超過 +15% 為紅，月跌超過 15% 視為需求疑慮亦為紅；黃金月漲 &lt;2% 綠、2–5% 黃、&gt;5% 紅（避險升溫）；10Y 月升幅 &lt;10bp 綠、10–30bp 黃、&gt;30bp 或水位 &gt;5.25% 紅。門檻是自訂的經驗值，不是公認標準。</p>
-    <p>本頁僅為市場觀察框架的整理，不構成任何投資建議。</p>
+    <p><b>判斷怎麼來：</b>最上面的判斷是 Claude 寫好的判讀規則，會跟著數據自動換結論。</p>
+    <p><b>多久更新：</b>GitHub 在美股交易日排定每小時抓一次報價，但常會延後，請看最上方的更新時間。這頁每次開啟都讀最新一份，開著時每 10 分鐘重讀。報價來自 Yahoo Finance（VIX、原油、10Y 抓不到時改用 FRED），可能有延遲。</p>
+    <p>本頁只是市場觀察框架，不構成任何投資建議。</p>
   </footer>
 </div>
 
+<script src="ui.js"></script>
+<script src="gauges.js"></script>
 <script src="china.js"></script>
 <script>
-const CAUSE_KEY = "five-gauges-oil-cause";
-let oilCause = "supply";
-try { oilCause = localStorage.getItem(CAUSE_KEY) || "supply"; } catch(e) {}
-let DATA = null;
+const Q = {vix:"保險變貴了嗎？", gold:"錢在躲進黃金嗎？", dxy:"錢在流回美國嗎？", y10:"借錢變貴了嗎？", oil:"能源成本在上升嗎？", spx:"股市本身怎麼走？"};
+const NAME = {vix:"VIX 恐慌指數", gold:"黃金", dxy:"美元指數 DXY", y10:"美國 10 年期殖利率", oil:"WTI 原油", spx:"S&P 500（對照組，不亮燈）"};
+const LAMP = {vix:"VIX", dxy:"美元", oil:"原油", gold:"黃金", y10:"利率"};
+const ZT = {vix:"看水位", gold:"看一個月漲跌", dxy:"看一個月漲跌", y10:"看一個月升降；水位超過 5.25% 也算紅燈", oil:"看一個月漲跌"};
+const val = (id,v) => id==="y10" ? fmt(v,2)+"%" : (id==="oil"||id==="gold"?"$":"")+fmt(v,id==="gold"||id==="spx"?0:id==="vix"?1:2);
+const ago = (id,s) => id==="y10" ? s.val-s.chg_1m/100 : s.val/(1+s.chg_1m/100);
+let openWhy = new Set();
 
-const LBL = {g:"綠燈", y:"黃燈", r:"紅燈"};
-const fmt = (n,d=2)=> Number(n).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
-const sgn = n => n>0?"+":"";
-const has = n => n!==null && n!==undefined && isFinite(n);
-
-const DEF = [
-  { id:"vix", name:"VIX 恐慌指數", role:"情緒的壓力計", dec:2, chgUnit:"%",
-    judge(s){
-      const c = s.val>25?"r": s.val>=18?"y":"g";
-      let t;
-      if (s.val>35) t="極端恐慌。專業資金會把這種時刻視為情緒接近轉折的區域，而不是追空的理由。";
-      else if (c==="r") t="市場在搶買保險，股市容易劇烈波動，先降低部位再說。";
-      else if (c==="y") t=(s.chg_1w??0)<-5?"情緒仍偏緊張，但這一週已在降溫；回到 18 以下才算平靜。":"情緒偏緊張，保險變貴，留意是否繼續升溫。";
-      else t="情緒平穩，資金願意承擔風險。若同時看到利率快速上升，代表市場可能低估了壓力。";
-      return {c,t};
-    },
-    rule:"水位 <18 綠、18–25 黃、>25 紅；>35 為極端恐慌"},
-  { id:"dxy", name:"美元指數 DXY", role:"全球資金的水龍頭", dec:2, chgUnit:"%",
-    judge(s){
-      const m = s.chg_1m ?? 0;
-      const c = m>1?"r": m<-1?"g":"y";
-      const t = c==="r"?"美元走強，資金回流美國。全球流動性收縮，新興市場與原物料承壓。"
-              : c==="g"?"美元轉弱，資金願意離開美元去找機會，股市、新興市場與商品較容易有行情。"
-              : "美元大致持平，資金方向還沒有表態。";
-      return {c,t};
-    },
-    rule:"月變化 <−1% 綠、−1%～+1% 黃、>+1% 紅"},
-  { id:"oil", name:"原油 WTI", role:"經濟與成本的交叉指標", unit:"$", dec:2, chgUnit:"%", cause:true,
-    judge(s){
-      const m = s.chg_1m ?? 0;
-      let c;
-      if (m<-15) c="r";
-      else if (oilCause==="demand") c = m>15?"y":"g";
-      else c = m>15?"r": m>5?"y":"g";
-      let t;
-      if (m<-15) t="油價崩跌，市場會開始懷疑全球需求正在消失，伴隨衰退疑慮。";
-      else if (oilCause==="supply" && m>5) t="供給面推升的上漲屬於成本壓力：推高通膨、逼央行收緊。在出現關鍵長黑之前，不急著判斷反轉。";
-      else if (oilCause==="demand" && m>0) t="需求推升的上漲代表經濟擴張，股市通常能同步走強。";
-      else t="油價波動溫和，成本面沒有額外壓力。";
-      return {c,t};
-    },
-    rule:"需求推升：月漲 ≤15% 綠。供給推升：>+5% 黃、>+15% 紅。月跌 >15% 紅（需求疑慮）"},
-  { id:"gold", name:"黃金", role:"避險需求的溫度", unit:"$", dec:0, chgUnit:"%",
-    judge(s){
-      const m = s.chg_1m ?? 0;
-      const c = m>5?"r": m>=2?"y":"g";
-      const t = c==="r"?"資金明顯流向避險。若同時看到股市下跌，幾乎可以確定風險偏好在反轉。"
-              : c==="y"?"避險需求升溫中。若股市也在漲，可能是市場在布局通膨或對貨幣價值有疑慮。"
-              : "黃金沒有明顯上漲，市場沒有避險潮。";
-      return {c,t};
-    },
-    rule:"月變化 <+2% 綠、+2～5% 黃、>+5% 紅（避險升溫）"},
-  { id:"y10", name:"美國 10 年期殖利率", role:"利率與資金成本", suffix:"%", dec:2, chgUnit:"bp",
-    judge(s){
-      const m = s.chg_1m ?? 0;
-      const c = (m>30 || s.val>5.25)?"r": m>=10?"y":"g";
-      const t = c==="r"?"殖利率上升太快或水位過高，企業融資成本提高，資金可能從股市回流債市。"
-              : c==="y"?"殖利率溫和上升，可能是經濟轉強，也可能是通膨疑慮，需要搭配油價判斷。"
-              : "殖利率持平或下降，資金成本降低，對股市偏利多。";
-      return {c,t};
-    },
-    rule:"月升幅 <10bp 綠、10–30bp 黃、>30bp 或水位 >5.25% 紅"}
-];
-
-function spark(vals){
-  if (!vals || vals.length<2) return "";
-  const W=260,H=44,p=3, lo=Math.min(...vals), hi=Math.max(...vals), rg=(hi-lo)||1;
-  const pts = vals.map((v,i)=>[p+i*(W-2*p)/(vals.length-1), H-p-(v-lo)/rg*(H-2*p)]);
-  const line = pts.map((q,i)=>(i?"L":"M")+q[0].toFixed(1)+" "+q[1].toFixed(1)).join("");
-  const last = pts[pts.length-1];
-  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="近三個月走勢">
-    <path d="${line} L${last[0].toFixed(1)} ${H} L${p} ${H}Z" fill="var(--spark-fill)"/>
-    <path d="${line}" fill="none" stroke="var(--accent)" stroke-width="1.6" vector-effect="non-scaling-stroke"/>
-    <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3" fill="var(--accent)"/></svg>`;
+function zone(id){
+  const z = ZONES[id](), pos = v => Math.min(98.5,Math.max(1.5,(v-z.lo)/(z.hi-z.lo)*100)); let a = z.lo, segs = "", tx = "";
+  z.cuts.forEach(([c,k]) => { const b = c??z.hi; segs += `<span class="${k}" style="flex:${b-a}"></span>`; if (c!=null) tx += `<span style="left:${(c-z.lo)/(z.hi-z.lo)*100}%">${z.u&&c>0?"+":""}${c}${z.u}</span>`; a = b; });
+  return `<div class="zone"><div class="zbar" role="img" aria-label="${ZT[id]}，現在 ${fmt(z.v,1)}${z.u}">${segs}<i style="left:${pos(z.v)}%"></i></div><div class="zt">${tx}</div></div>`;
 }
-
-
-/* ───── 說明層：為什麼、今天應驗的傳導、傳導地圖 ───── */
-const WHY = {
-  vix:  {t:"VIX 是市場為「保險」付的價格。風險偏好下降時，資金會同時做兩件事：回收美元流動性（美元↑），以及買黃金避險（黃金↑）。所以看 VIX 時，要一起看美元和黃金有沒有跟著動。",
-         l:[["risk-dxy","風險偏好下降 → 美元↑"],["risk-gold","黃金的避險屬性"]]},
-  dxy:  {t:"美元強弱主要看兩件事：利差（美國利率相對較高，資金往美元停靠）和風險（恐慌時全球回收美元）。美元走強通常壓制黃金與原油，因為兩者都以美元計價；但供給型的油價上漲是例外。",
-         l:[["dxy","美元的兩個驅動力"],["dxy-gold","美元↑ → 黃金↓"],["dxy-oil","美元↑ → 原油↓（與例外）"],["y2-dxy","短端利率↑ → 美元↑"]]},
-  oil:  {t:"油價對通膨是推力、對成長是阻力。油價↑ 會推升 CPI／PCE 與通膨預期，讓 Fed 更偏鷹（2Y↑）；油價一直噴還會讓長債要求更多期限溢酬（10Y↑）。不論是怕通膨還是怕打仗，終點通常都是買美元。",
-         l:[["oil-cpi","油價↑ → 通膨預期↑"],["oil-y2","油價↑ → Fed 偏鷹 → 2Y↑"],["oil-y10","油價↑ → 期限溢酬 → 10Y↑"],["oil-dxy","油價↑ → 美元↑ 的兩種劇本"]]},
-  gold: {t:"黃金不生利息，最怕的是「實質利率」上升，以及美元同時走強。殖利率上漲但黃金也漲，通常代表通膨預期漲得更多、實質利率反而下降。股市跌、黃金漲，則代表資金在避險。",
-         l:[["gold","美元與實質利率一起走強，黃金就承壓"],["real-rate","實質利率 = 名目 − 通膨預期"],["real-gold","實質利率↑ → 黃金↓"]]},
-  y10:  {t:"短端（2Y）看 Fed，長端（10Y）看期限溢酬與供給。兩者背離時最值得注意：Fed 按兵不動、長端照樣狂噴，通常是財政赤字、發債量或通膨不確定性在推升期限溢酬。",
-         l:[["short-long","短端與長端的差別（借錢的比喻）"],["term-premium","期限溢酬的三個來源"],["curve","殖利率曲線的四個階段"]]}
-};
-const TH = {pct:0.5, gold:1, oil:3, bp:10};
-const up = (id,th)=>{ const v=DATA?.series[id]?.chg_1m; return has(v) && v>th; };
-const dn = (id,th)=>{ const v=DATA?.series[id]?.chg_1m; return has(v) && v<-th; };
-const known = (...ids)=> ids.every(id=>has(DATA?.series[id]?.chg_1m));
-const C = (id,u)=>{ const s=DATA.series[id]; return s? chgText(s.chg_1m,u):"—"; };
-const NA = {s:"na", t:"這項數據還在累積，下次自動更新後就會判讀。"};
-
-const isFear = ()=> DATA.series.vix.val>20 || up("vix",15);
-
-// 只給傳導地圖用的單線判讀：一條線一個結論，不和上面的清單共用
-const beChg = ()=> DATA.series.y10.chg_1m - DATA.series.real10.chg_1m;
-const beTxt = ()=> `推算通膨預期 ${sgn(beChg())}${Math.round(beChg())}bp`;
-const EDGE_RULES = {
-  "e-oil-infl"(){
-    if(!known("oil","y10","real10")) return NA;
-    const b=beChg(), d=`原油近一月 ${C("oil","%")}、${beTxt()}。`, o=up("oil",TH.oil)?1:dn("oil",TH.oil)?-1:0, i=b>TH.bp?1:b<-TH.bp?-1:0;
-    if(!o||!i) return {s:"none",t:d+(o?"油價有動，但通膨預期的變化未達 10bp。":"油價沒有明顯變化。")};
-    return o===i?{s:"hit",t:d+"符合：通膨預期跟著油價同方向走。"}:{s:"exc",t:d+"例外：通膨預期和油價反方向。"}; },
-  "e-infl-y2"(){
-    if(!known("y2","y10","real10")) return NA;
-    const b=beChg(), d=`${beTxt()}、2Y 近一月 ${C("y2","bp")}。`, i=b>TH.bp?1:b<-TH.bp?-1:0, y=up("y2",TH.bp)?1:dn("y2",TH.bp)?-1:0;
-    if(!i||!y) return {s:"none",t:d+(i?"通膨預期有動，但短端沒有明顯反應。":"通膨預期的變化未達 10bp。")};
-    return i===y?{s:"hit",t:d+"符合：短端跟著通膨預期同方向走。"}:{s:"exc",t:d+"例外：短端和通膨預期反方向。"}; },
-  "e-risk-dxy"(){ return riskEdge("dxy",TH.pct,"美元"); },
-  "e-risk-gold"(){ return riskEdge("gold",TH.gold,"黃金"); },
-};
-function riskEdge(id,th,name){
-  if(!known("vix",id)) return NA;
-  const d=`VIX ${fmt(DATA.series.vix.val,1)}（近一月 ${C("vix","%")}）、${name} ${C(id,"%")}。`;
-  if(!isFear()) return {s:"none",t:d+"情緒平穩，沒有避險潮。"};
-  return up(id,th)?{s:"hit",t:d+`符合：情緒緊張，${name}得到避險買盤。`}:{s:"exc",t:d+`例外：情緒緊張，但資金沒有流向${name}。`};
+function card(id, r){
+  const el = $("i-"+id), s = DATA.series[id], bp = id==="y10";
+  if (!s){ el.innerHTML = `<div class="q"><h4>${Q[id]}</h4><span class="pill">沒有資料</span></div><p class="meta">${NAME[id]}，等下次自動更新。</p>`; return; }
+  const say = r ? r.t : "股市跌、黃金漲，代表錢在避險。股市和黃金一起漲，可能是在擔心通膨。";
+  el.innerHTML = `<div class="q"><h4>${Q[id]}</h4>${r?`<span class="pill ${r.c}">${LBL[r.c]}</span>`:""}</div>
+    <div class="ba"><div><small>一個月前</small><span class="was num">${val(id,ago(id,s))}</span></div><span class="arr">→</span><div><small>${NAME[id]}</small><span class="now num">${val(id,s.val)}</span> <span class="u">${chgText(s.chg_1m,bp?"bp":"%")}</span></div></div>
+    ${r?zone(id):""}<p class="say">${say}</p>
+    ${id==="oil"&&s.chg_1m>5?`<label class="sel">這波上漲的主因，要你判斷<select id="oil-cause"><option value="supply">供給衝擊（地緣政治、減產）</option><option value="demand">需求增加（經濟擴張）</option></select></label>`:""}
+    <div class="chart"></div>
+    <p class="meta">${r?ZT[id]+"。":""}圖是近三個月。${s.date}　${s.source||""}${s.stale?"（這次沒抓到，沿用上次數值）":""}</p>
+    ${WHY[id]?`<details class="why"${openWhy.has(id)?" open":""}><summary>為什麼看它</summary><p>${WHY[id].t}</p><ul>${WHY[id].l.map(([a,t])=>`<li><a href="notes.html#${a}">${t}</a></li>`).join("")}</ul></details>`:""}`;
+  if (s.spark?.length>1) line(el.querySelector(".chart"), s.spark, s.spark.map(v=>val(id,v)), NAME[id]+"近三個月走勢");
+  const d = el.querySelector("details"); if (d) d.ontoggle = () => d.open ? openWhy.add(id) : openWhy.delete(id);
+  const c = el.querySelector("#oil-cause"); if (c){ c.value = oilCause; c.onchange = () => { oilCause = c.value; try{localStorage.setItem(CAUSE_KEY,oilCause);}catch(e){} render(); }; }
 }
-
-const RULES = [
-  {id:"r-dxy-gold", title:"美元↑ → 黃金↓", note:"dxy-gold", f(){
-    if(!known("dxy","gold")) return NA;
-    const d=`美元近一月 ${C("dxy","%")}、黃金 ${C("gold","%")}。`;
-    if(up("dxy",TH.pct)&&dn("gold",TH.gold)) return {s:"hit",t:d+"符合：以美元計價的黃金受到強美元壓制。"};
-    if(up("dxy",TH.pct)&&up("gold",TH.gold)) return {s:"exc",t:d+"例外：兩者同漲，代表避險或通膨疑慮蓋過了美元的壓力。"};
-    if(dn("dxy",TH.pct)&&up("gold",TH.gold)) return {s:"hit",t:d+"反向也符合：美元轉弱，黃金得到支撐。"};
-    if(dn("dxy",TH.pct)&&dn("gold",TH.gold)) return {s:"exc",t:d+"例外：美元轉弱但黃金也跌，通常是實質利率上升或避險需求消退。"};
-    if(up("dxy",TH.pct)||dn("dxy",TH.pct)) return {s:"none",t:d+"美元有動，但黃金沒有明顯反應。"};
-    return {s:"none",t:d+"美元沒有明顯的方向。"};}},
-  {id:"r-dxy-oil", title:"美元↑ → 原油↓（供給型例外）", note:"dxy-oil", f(){
-    if(!known("dxy","oil")) return NA;
-    const d=`美元近一月 ${C("dxy","%")}、原油 ${C("oil","%")}。`;
-    if(up("dxy",TH.pct)&&dn("oil",TH.oil)) return {s:"hit",t:d+"符合：美元計價的壓制效果在發揮作用。"};
-    if(up("dxy",TH.pct)&&up("oil",TH.oil)) return {s:"exc",t:d+"例外：美元和油價一起漲，油價由供給面（地緣政治、減產、航運）主導，跟美元關係不大。"};
-    return {s:"none",t:d+"目前沒有明顯的美元壓制油價現象。"};}},
-  {id:"r-y2-dxy", title:"短端 2Y↑ → 美元↑", note:"y2-dxy", f(){
-    if(!known("y2","dxy")) return NA;
-    const d=`2Y 近一月 ${C("y2","bp")}、美元 ${C("dxy","%")}。`;
-    if(up("y2",TH.bp)&&up("dxy",TH.pct)) return {s:"hit",t:d+"符合：市場押注 Fed 偏鷹，利差擴大，資金回流美元。"};
-    if(up("y2",TH.bp)&&dn("dxy",TH.pct)) return {s:"exc",t:d+"例外：短端上升但美元轉弱，可能是其他國家升息更快，或市場擔心美國本身。"};
-    if(dn("y2",TH.bp)&&dn("dxy",TH.pct)) return {s:"hit",t:d+"反向也符合：降息預期升溫，美元轉弱。"};
-    if(dn("y2",TH.bp)&&up("dxy",TH.pct)) return {s:"exc",t:d+"例外：短端下跌但美元走強，推升美元的不是美國利率，比較可能是避險需求，或其他國家更弱。"};
-    if(up("y2",TH.bp)||dn("y2",TH.bp)) return {s:"none",t:d+"短端有動，但美元沒有明顯反應。"};
-    return {s:"none",t:d+"短端沒有明顯變化。"};}},
-  {id:"r-oil-y2", title:"油價↑ → 通膨預期↑ → Fed 偏鷹 → 2Y↑", note:"oil-y2", f(){
-    if(!known("oil","y2")) return NA;
-    const d=`原油近一月 ${C("oil","%")}、2Y ${C("y2","bp")}。`;
-    if(up("oil",TH.oil)&&up("y2",TH.bp)) return {s:"hit",t:d+"符合：油價推升通膨預期，市場提高升息機率，短端先動。"};
-    if(up("oil",TH.oil)&&!up("y2",TH.bp)) return {s:"exc",t:d+"油價漲但短端沒跟：市場認為這波油價是暫時的，或 Fed 不會為此動作。"};
-    if(dn("oil",TH.oil)&&dn("y2",TH.bp)) return {s:"hit",t:d+"反向也符合：油價回落，通膨壓力減輕，市場降低升息預期，短端跟著下滑。"};
-    if(dn("oil",TH.oil)&&up("y2",TH.bp)) return {s:"exc",t:d+"例外：油價回落但短端上升，市場擔心的是油價以外的通膨或 Fed 立場。"};
-    if(dn("oil",TH.oil)) return {s:"none",t:d+"油價回落，但短端沒有明顯反應。"};
-    return {s:"none",t:d+"油價沒有明顯變化。"};}},
-  {id:"r-term", title:"期限溢酬↑ → 長端漲得比短端多", note:"term-premium", f(){
-    if(!known("y10","y2")) return NA;
-    const gap = DATA.series.y10.chg_1m - DATA.series.y2.chg_1m;
-    const d=`10Y 近一月 ${C("y10","bp")}、2Y ${C("y2","bp")}。`;
-    if(up("y10",TH.bp)&&gap>5) return {s:"hit",t:d+`長端比短端多漲 ${Math.round(gap)}bp（熊市陡峭化）：推升長端的不是 Fed，而是期限溢酬，例如發債量、赤字或通膨不確定性。`};
-    if(up("y2",TH.bp)&&gap<-5) return {s:"hit",t:d+`短端漲得比長端多（平坦化）：這波是 Fed 預期在推，而不是期限溢酬。`};
-    if(Math.abs(gap)>5) return {s:"none",t:d+`兩者差 ${Math.round(Math.abs(gap))}bp，但不是由長端上漲造成，看不出期限溢酬在推升。`};
-    return {s:"none",t:d+"長短端大致同步。"};}},
-  {id:"r-real", title:"殖利率上升是哪一種？（名目 = 實質 + 通膨預期）", note:"real-rate", f(){
-    if(!known("y10","real10")) return NA;
-    const n=DATA.series.y10.chg_1m, r=DATA.series.real10.chg_1m, be=n-r;
-    const d=`10Y 名目 ${C("y10","bp")}、實質（TIPS）${C("real10","bp")}，推算通膨預期 ${sgn(be)}${Math.round(be)}bp。`;
-    if(n>TH.bp && r>=be) return {s:"hit",t:d+"偏向劇本 B（實質緊縮型）：上漲主要來自實質利率，對黃金最不利。"};
-    if(n>TH.bp) return {s:"hit",t:d+"劇本 A（通膨型）：上漲主要來自通膨預期，實質利率漲得少，黃金不一定跌。"};
-    if(n<-TH.bp) return {s:"none",t:d+`名目殖利率在下降，降幅主要來自${r<=be?"實質利率":"通膨預期"}，這條規則只判斷上升的情況。`};
-    return {s:"none",t:d+"名目殖利率沒有明顯變化。"};}},
-  {id:"r-real-gold", title:"實質利率↑ → 黃金↓", note:"real-gold", f(){
-    if(!known("real10","gold")) return NA;
-    const d=`TIPS 實質利率近一月 ${C("real10","bp")}、黃金 ${C("gold","%")}。`;
-    if(up("real10",TH.bp)&&dn("gold",TH.gold)) return {s:"hit",t:d+"符合：持有黃金的機會成本上升。"};
-    if(up("real10",TH.bp)&&up("gold",TH.gold)) return {s:"exc",t:d+"例外：實質利率上升黃金卻漲，通常是避險或央行買盤在支撐。"};
-    if(dn("real10",TH.bp)&&up("gold",TH.gold)) return {s:"hit",t:d+"反向也符合：實質回報變差，黃金容易走強。"};
-    if(dn("real10",TH.bp)&&dn("gold",TH.gold)) return {s:"exc",t:d+"例外：實質利率下降黃金卻跌，代表有其他力量蓋過它，常見的是美元走強。"};
-    if(up("real10",TH.bp)||dn("real10",TH.bp)) return {s:"none",t:d+"實質利率有動，但黃金沒有明顯反應。"};
-    return {s:"none",t:d+"實質利率沒有明顯變化。"};}},
-  {id:"r-risk", title:"風險偏好下降 → 美元↑、黃金↑、股市↓", note:"risk-dxy", f(){
-    if(!known("vix","spx")) return NA;
-    const v=DATA.series.vix, d=`VIX ${fmt(v.val,1)}（近一月 ${C("vix","%")}）、S&P 500 ${C("spx","%")}。`;
-    const fear = isFear();
-    const gd=up("gold",TH.gold), ud=up("dxy",TH.pct);
-    if(fear && dn("spx",2) && (gd||ud)) return {s:"hit",t:d+`符合：${up("vix",15)?"恐慌升溫":"情緒仍然緊張"}，股市下跌，避險資金流向${gd&&ud?"美元與黃金":ud?"美元，但沒有流向黃金":"黃金，但沒有流向美元"}。`};
-    if(fear) return {s:"exc",t:d+"情緒緊張，但資金還沒有明顯往避險資產移動。"};
-    return {s:"none",t:d+"情緒平穩，沒有避險潮。"};}},
-];
-
-function curveStage(){
-  const c=DATA.series.curve; if(!c) return {k:"—",t:"資料累積中。"};
-  const cm=c.chg_1m;
-  if (c.val<0) return {k:"第二階段｜過熱期（倒掛）",t:"10Y−2Y 為負，短端高於長端，代表市場預期景氣接近尾聲，資金開始陸續退出高風險資產。"};
-  if (has(cm) && cm>10 && dn("y2",TH.bp)) return {k:"第三階段｜衰退期（牛市陡峭化）",t:"短端因降息預期下跌、曲線變陡，債券的避險價值浮現，通常債優於股。"};
-  if (has(cm) && cm>10) return {k:"熊市陡峭化（期限溢酬推升）",t:"曲線變陡，但主要是長端在漲而非短端在跌，屬於期限溢酬型的壓力，不是典型的衰退期。"};
-  if (has(cm) && cm<-10) return {k:"第一階段｜成長期（走平）",t:"短端追上長端、曲線走平，通常是央行緩步升息的階段，股優於債。"};
-  if (c.val>1) return {k:"第四階段｜復甦期（偏陡）",t:"利差維持高檔、曲線偏陡，通常是寬鬆後的復甦階段，股債齊揚。"};
-  return {k:"曲線正常、變化不大",t:"利差為正但不大，最近一個月沒有明顯的平坦化或陡峭化。"};
-}
-
-const NODES = {
-  oil:  {x:90,  y:100, n:"原油",         id:"oil",  u:"%"},
-  infl: {x:300, y:100, n:"通膨預期",     id:null,   u:"bp"},
-  y2:   {x:510, y:100, n:"Fed／短端 2Y", id:"y2",   u:"bp"},
-  dxy:  {x:720, y:100, n:"美元 DXY",     id:"dxy",  u:"%"},
-  y10:  {x:300, y:230, n:"長端 10Y",     id:"y10",  u:"bp"},
-  risk: {x:510, y:230, n:"風險情緒 VIX", id:"vix",  u:"%"},
-  real: {x:300, y:360, n:"實質利率",     id:"real10", u:"bp"},
-  gold: {x:720, y:360, n:"黃金",         id:"gold", u:"%"},
-};
-// d：SVG 路徑；lx/ly/la：標籤位置與對齊
-const EDGES = [
-  {f:"oil", to:"infl", lb:"推升物價",  rule:"e-oil-infl",   note:"oil-cpi",   d:"M150 100L236 100", lx:195, ly:92, la:"middle"},
-  {f:"infl",to:"y2",   lb:"Fed 偏鷹",  rule:"e-infl-y2",    note:"oil-y2",    d:"M360 100L446 100", lx:405, ly:92, la:"middle"},
-  {f:"y2",  to:"dxy",  lb:"利差擴大",  rule:"r-y2-dxy",    note:"y2-dxy",    d:"M570 100L656 100", lx:615, ly:92, la:"middle"},
-  {f:"infl",to:"y10",  lb:"期限溢酬",  rule:"r-term",      note:"oil-y10",   d:"M300 123L300 203", lx:308, ly:168, la:"start"},
-  {f:"y10", to:"real", lb:"扣掉通膨預期", rule:"r-real",   note:"real-rate", d:"M300 253L300 333", lx:308, ly:298, la:"start"},
-  {f:"real",to:"gold", lb:"機會成本",  rule:"r-real-gold", note:"real-gold", d:"M360 360L656 360", lx:508, ly:352, la:"middle"},
-  {f:"dxy", to:"gold", lb:"計價壓制",  rule:"r-dxy-gold",  note:"dxy-gold",  d:"M720 123L720 333", lx:728, ly:232, la:"start"},
-  {f:"dxy", to:"oil",  lb:"計價壓制（供給型例外）", rule:"r-dxy-oil", note:"dxy-oil", d:"M720 77C720 18 90 18 90 73", lx:405, ly:30, la:"middle"},
-  {f:"risk",to:"dxy",  lb:"回收美元",  rule:"e-risk-dxy",      note:"risk-dxy",  d:"M560 207L690 124", lx:640, ly:176, la:"start"},
-  {f:"risk",to:"gold", lb:"避險買盤",  rule:"e-risk-gold",      note:"risk-gold", d:"M560 253L690 336", lx:640, ly:290, la:"start"},
-];
-const ST = {hit:["應驗","g"], exc:["例外","y"], none:["不明顯",""], na:["累積中",""]};
-let selEdge = 0, ruleRes = {};
-
-function nodeChg(k){
-  const nd=NODES[k];
-  if (k==="infl"){ if(!known("y10","real10")) return null; return DATA.series.y10.chg_1m-DATA.series.real10.chg_1m; }
-  return DATA.series[nd.id]?.chg_1m ?? null;
-}
-function arrow(k){
-  const v=nodeChg(k); if(!has(v)) return "·";
-  const th = NODES[k].u==="bp"? TH.bp : (k==="oil"?TH.oil: k==="gold"?TH.gold: k==="risk"?10:TH.pct);
-  return v>th?"↑": v<-th?"↓":"→";
-}
-function drawMap(){
-  const W=120,H=46;
-  let s = `<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>`;
-  EDGES.forEach((e,i)=>{
-    const st=ruleRes[e.rule]?.s||"na", col= st==="hit"?"var(--g)": st==="exc"?"var(--y)":"var(--muted)";
-    s += `<g class="edge${i===selEdge?" sel":""}" data-i="${i}" tabindex="0" role="button" aria-label="${NODES[e.f].n} 到 ${NODES[e.to].n}：${e.lb}">
-      <path d="${e.d}" fill="none" stroke="transparent" stroke-width="16"/>
-      <path d="${e.d}" fill="none" stroke="${col}" stroke-width="${i===selEdge?3:1.8}" ${st==="none"||st==="na"?'stroke-dasharray="5 4"':''} marker-end="url(#ah)"/>
-      <text x="${e.lx}" y="${e.ly}" text-anchor="${e.la}" class="elb">${e.lb}</text></g>`;
-  });
-  Object.entries(NODES).forEach(([k,n])=>{
-    const v=nodeChg(k), a=arrow(k);
-    s += `<g class="node"><rect x="${n.x-W/2}" y="${n.y-H/2}" width="${W}" height="${H}" rx="8" fill="var(--panel)" stroke="var(--line)"/>
-      <text x="${n.x}" y="${n.y-4}" text-anchor="middle" class="nlb">${n.n}</text>
-      <text x="${n.x}" y="${n.y+14}" text-anchor="middle" class="nv ${a==="↑"?"up":a==="↓"?"dn":""}">${a} ${has(v)? chgText(v,n.u):"—"}</text></g>`;
-  });
-  const svg=document.getElementById("map");
-  svg.innerHTML=s;
-  svg.querySelectorAll(".edge").forEach(g=>{
-    const pick=()=>{ selEdge=+g.dataset.i; drawMap(); };
-    g.addEventListener("click",pick);
-    g.addEventListener("keydown",ev=>{ if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();pick();} });
-  });
-  const e=EDGES[selEdge], r=ruleRes[e.rule]||NA, [lab,cls]=ST[r.s];
-  document.getElementById("map-detail").innerHTML = `
-    <div class="card-hd"><h3>${NODES[e.f].n} → ${NODES[e.to].n}</h3><span class="pill ${cls}">${lab}</span></div>
-    <p class="read">${r.t}</p>
-    <a class="more" href="notes.html#${e.note}">看完整筆記 →</a>`;
-}
-
-function renderLearn(){
-  RULES.forEach(r=>{ ruleRes[r.id]=r.f(); });
-  Object.entries(EDGE_RULES).forEach(([k,f])=>{ ruleRes[k]=f(); });
-  document.getElementById("rules").innerHTML = RULES.map(r=>{
-    const x=ruleRes[r.id], [lab,cls]=ST[x.s];
-    return `<li class="rl ${cls}"><span class="pill ${cls}">${lab}</span><div><b>${r.title}</b><p>${x.t} <a href="notes.html#${r.note}">筆記</a></p></div></li>`;}).join("");
-  const n = RULES.filter(r=>ruleRes[r.id].s==="hit").length, e = RULES.filter(r=>ruleRes[r.id].s==="exc").length;
-  document.getElementById("rules-sum").textContent = `${RULES.length} 條傳導中，${n} 條正在應驗、${e} 條出現例外。`;
-
-  const S=DATA.series;
-  [["y2","2 年期殖利率","短端：市場對 Fed 未來一兩年利率的押注","%"],
-   ["curve","10Y−2Y 利差","殖利率曲線的形狀，負值代表倒掛","%"],
-   ["real10","10 年期 TIPS 實質利率","扣掉通膨預期後的真實回報，黃金最怕它上升","%"]].forEach(([id,name,role])=>{
-    const s=S[id], el=document.getElementById("rc-"+id);
-    el.querySelector(".v").textContent = s? (id==="curve"&&s.val>0?"+":"")+fmt(s.val,2)+"%" : "—";
-    el.querySelector(".d").innerHTML = s? `近一月 <span class="${s.chg_1m>0?"up":s.chg_1m<0?"dn":""}">${chgText(s.chg_1m,"bp")}</span>`:"";
-    el.querySelector(".sp").innerHTML = s? spark(s.spark):"";
-    el.querySelector(".src").textContent = s? `${s.date}　${s.source||""}`:"資料累積中";
-  });
-  const cs=curveStage();
-  document.getElementById("curve-stage").textContent = cs.k;
-  document.getElementById("curve-text").textContent = cs.t;
-  drawMap();
-}
-
-const cardsEl = document.getElementById("cards");
-cardsEl.innerHTML = DEF.map(d=>`
-  <article class="card" id="card-${d.id}">
-    <div class="card-hd">
-      <div><h3>${d.name}</h3><div class="role">${d.role}</div></div>
-      <span class="pill" id="pill-${d.id}">—</span>
-    </div>
-    <div class="fig"><span class="v num" id="v-${d.id}">—</span><span class="d num" id="d-${d.id}"></span></div>
-    <div id="s-${d.id}"></div>
-    <p class="read" id="t-${d.id}"></p>
-    <p class="rule">${d.rule}</p>
-    <details class="why"><summary>為什麼會這樣？</summary><p>${WHY[d.id].t}</p><ul>${WHY[d.id].l.map(([a,t])=>`<li><a href="notes.html#${a}">${t}</a></li>`).join("")}</ul></details>
-    <p class="src" id="src-${d.id}"></p>
-    ${d.cause?`<label class="sel" for="oil-cause">這波漲跌的主因（需自行判斷）<select id="oil-cause"><option value="supply">供給衝擊（地緣政治、減產）</option><option value="demand">需求增加（經濟擴張）</option></select></label>`:""}
-  </article>`).join("") + `
-  <article class="card" id="card-spx" style="border-top-color:var(--accent)">
-    <div class="card-hd"><div><h3>S&amp;P 500</h3><div class="role">對照組：股市本身怎麼走</div></div></div>
-    <div class="fig"><span class="v num" id="v-spx">—</span><span class="d num" id="d-spx"></span></div>
-    <div id="s-spx"></div>
-    <p class="read">不亮燈，用來對照：股市跌、黃金漲代表資金轉向避險；股市與黃金同漲，可能是在布局通膨。</p>
-    <p class="src" id="src-spx"></p>
-  </article>`;
-const causeSel = document.getElementById("oil-cause");
-causeSel.value = oilCause;
-causeSel.addEventListener("change",()=>{ oilCause = causeSel.value; try{localStorage.setItem(CAUSE_KEY,oilCause);}catch(e){} render(); });
-
-function chgText(v, unit){
-  if (!has(v)) return "—";
-  return sgn(v) + (unit==="bp"? Math.round(v) : fmt(v,1)) + unit;
-}
-
 function render(){
   if (!DATA) return;
-  const S = DATA.series, res = {};
-  DEF.forEach(d=>{
-    const s = S[d.id]; if (!s) return;
-    const r = d.judge(s); res[d.id]=r;
-    document.getElementById(`card-${d.id}`).className = "card "+r.c;
-    const pill = document.getElementById(`pill-${d.id}`);
-    pill.className = "pill "+r.c; pill.textContent = LBL[r.c];
-    document.getElementById(`v-${d.id}`).textContent = (d.unit||"")+fmt(s.val,d.dec)+(d.suffix||"");
-    const dEl = document.getElementById(`d-${d.id}`);
-    dEl.innerHTML = `近一月 <span class="${s.chg_1m>0?"up":s.chg_1m<0?"dn":""}">${chgText(s.chg_1m,d.chgUnit)}</span>　近一週 <span class="${s.chg_1w>0?"up":s.chg_1w<0?"dn":""}">${chgText(s.chg_1w,d.chgUnit)}</span>`;
-    document.getElementById(`s-${d.id}`).innerHTML = spark(s.spark);
-    document.getElementById(`t-${d.id}`).textContent = r.t;
-    document.getElementById(`src-${d.id}`).textContent = `${s.date}　${s.source||""}${s.stale?"（本次抓取失敗，沿用上次數值）":""}`;
-  });
-
-  document.getElementById("lamps").innerHTML = DEF.map(d=>{
-    const c = res[d.id]?.c || "";
-    return `<div class="lamp"><div class="bulb ${c}" role="img" aria-label="${d.name} ${LBL[c]||"無資料"}"></div>
-    <b>${d.id==="y10"?"10Y":d.id==="oil"?"OIL":d.id.toUpperCase()}</b><span>${LBL[c]||"—"}</span></div>`;}).join("");
-
-  const score = c => c==="g"?1:c==="r"?-1:0;
-  const sc = id => score(res[id]?.c);
-  const scores = DEF.map(d=>sc(d.id));
-  const total = scores.reduce((a,b)=>a+b,0);
-  const nG = scores.filter(x=>x===1).length, nR = scores.filter(x=>x===-1).length;
-  document.getElementById("needle").style.left = (50 + total*10) + "%";
-
-  const mood = sc("vix")+sc("gold"), macro = sc("dxy")+sc("y10")+sc("oil");
-  const V=res.vix?.c, Au=res.gold?.c, calm = V==="g" && Au==="g";
-  document.getElementById("g-mood").textContent = !V||!Au ? "資料不足"
-    : V==="g" ? (Au==="g"?"平靜，沒有避險潮":"VIX 平靜，但黃金有買盤")
-    : (V==="r"?"恐慌":"偏緊張")+(Au==="g"?"，但資金沒有往黃金避險":"，資金也在往黃金避險");
-  const part = c => [["dxy","美元"],["y10","殖利率"],["oil","油價"]].filter(([id])=>res[id]?.c===c).map(x=>x[1]).join("、");
-  const tight=part("r"), loose=part("g");
-  document.getElementById("g-macro").textContent = tight&&loose ? `互相拉扯：${tight}偏緊，${loose}偏鬆`
-    : tight ? `收緊中：${tight}構成壓力` : loose ? `放鬆中：${loose}沒有壓力` : "中性";
-
-  let title, body, adv;
-  if (nR>=4 || total<=-3){
-    title="壓力同步：風險偏好正在收縮";
-    body=`${nR} 盞紅燈同向。依這套邏輯，這種時候行情往往走得很乾脆，下跌趨勢較明確。`;
-    adv=["降低整體曝險，先求活下來，再談報酬。","避免逆勢摸底；等 VIX 出現極端值後回落，再考慮分批。","留意黃金與短債等防禦資產是否持續獲得資金。"];
-  } else if (nG>=4 || total>=3){
-    title="順風同步：環境有利風險資產";
-    body=`${nG} 盞綠燈同向。資金、情緒與成本都在幫忙，趨勢較容易延續。`;
-    adv=["可以順勢持有，但用停損或部位上限控制回撤。","VIX 低檔時保險便宜，可考慮順手買些保護。","持續追蹤殖利率與美元，它們通常是第一個轉向的。"];
-  } else if (calm && macro<0){
-    title="訊號分歧：情緒平靜，但資金與利率在收緊";
-    body="VIX 低、黃金沒有上漲，市場並不害怕；但美元、殖利率或油價正在形成壓力。五個儀表沒有同步，這不是做方向的好時機。";
-    adv=[
-      "耐心等市場自己說話。在原油出現關鍵長黑、或殖利率明顯回落之前，不急著押方向。",
-      "低 VIX 加上利率壓力是容易被忽略的組合，追高的風險報酬不佳。",
-      "對利率敏感的部位（高估值成長股、高負債企業、長天期債券）先控制比重。",
-      "美元走強時，新興市場與商品部位不宜加碼。",
-      "真正要準備的是情緒追上利率的那一刻：若 VIX 升破 18、再破 25，五盞燈可能轉為同步偏空。",
-      "能長時間活在市場裡，比抓到每一次行情更重要。部位大小以睡得著為準。"
-    ];
-  } else {
-    title="訊號分歧：方向還沒有收斂";
-    body=`目前 ${nG} 綠、${5-nG-nR} 黃、${nR} 紅。儀表各自表述，行情通常較難走出乾脆的趨勢。`;
-    adv=["部位維持中性，不急著做方向。","觀察哪一組指標先轉向，並等第二、第三個指標確認。","用右側的轉折點清單判斷何時由分歧轉為同步。"];
-  }
-  document.getElementById("v-title").textContent = title;
-  document.getElementById("v-body").textContent = body;
-  document.getElementById("advice").innerHTML = adv.map(a=>`<li>${a}</li>`).join("");
-
-  const up = new Date(DATA.updated);
-  const tw = up.toLocaleString("zh-TW",{timeZone:"Asia/Taipei",hour12:false,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"});
-  const ageH = (Date.now()-up.getTime())/36e5;
-  document.getElementById("asof").textContent = `報價更新於 ${tw}（台北時間，${ageH<1?"不到 1 小時前":Math.floor(ageH)+" 小時前"}）`;
-  const spx = S.spx;
-  if (spx){
-    document.getElementById("v-spx").textContent = fmt(spx.val,0);
-    document.getElementById("d-spx").innerHTML = `近一月 <span>${chgText(spx.chg_1m,"%")}</span>　近一週 <span>${chgText(spx.chg_1w,"%")}</span>`;
-    document.getElementById("s-spx").innerHTML = spark(spx.spark);
-    document.getElementById("src-spx").textContent = `${spx.date}　${spx.source||""}`;
-  }
-  document.getElementById("spx").textContent = spx ? `S&P 500 ${fmt(spx.val,0)}　近一月 ${chgText(spx.chg_1m,"%")}` : "";
-  document.getElementById("spx").hidden = !spx;
-  const stale = document.getElementById("stale");
-  stale.hidden = ageH < 72;
-  stale.textContent = `資料已超過 ${Math.floor(ageH/24)} 天未更新，請檢查 GitHub Actions`;
-  renderLearn();
+  const A = analyzeGauges();
+  $("head").textContent = A.head; $("by").innerHTML = `Claude 的判斷，隨數據自動更新。${asOf()}`;
+  $("five").innerHTML = DEF.map(d => { const c = A.res[d.id]?.c||""; return `<div class="lamp"><span class="bulb ${c}"></span><b>${LAMP[d.id]}</b><span>${LBL[c]||"沒有資料"}</span></div>`; }).join("");
+  $("needle").style.left = (50+A.total*9.8)+"%";
+  putPoints($("pts"), A.pts);
+  [...DEF.map(d=>d.id),"spx"].forEach(id => card(id, A.res[id]));
+  $("watch").innerHTML = "<tr><th>指標</th><th>現在</th><th>變燈條件</th><th>還差</th><th>變了代表什麼</th></tr>"+A.T.map(t =>
+    `<tr><td><b>${t.name}</b></td><td class="num" data-l="現在">${t.now}</td><td data-l="條件">${t.cond} <span class="pill ${t.to}">${LBL[t.to]}</span></td><td data-l="還差">${t.gap}</td><td data-l="代表">${t.mean}</td></tr>`).join("");
+  const F = analyzeFlow(); $("flow-s").textContent = `${F.head}。${F.hit.length} 條規則應驗、${F.exc.length} 條例外`;
 }
-
-/* ───── 中國撤離美元警示：這裡只放摘要，完整分析在 china.html，判讀邏輯在 china.js ───── */
-async function loadChina(){
-  const [c,r] = await loadChinaFiles(["china.json","readiness.json"]), A = analyzeChina(c,r,DATA);
-  if (!A) return;
-  document.getElementById("cn-bulb").className = "bulb "+A.w;
-  document.getElementById("cn-head").textContent = `戰備撤資燈 ${CN_LBL[A.w]}・資金避險燈 ${CN_LBL[A.f]}　${A.head}`;
-}
-
 async function load(){
-  try{
-    const r = await fetch("data.json?ts="+Date.now(), {cache:"no-store"});
-    if (!r.ok) throw new Error(r.status);
-    DATA = await r.json();
-    render();
-    loadChina();
-  }catch(e){
-    document.getElementById("asof").textContent = "讀取 data.json 失敗，請確認 GitHub Pages 已啟用";
-  }
+  if (!await loadGauges()){ if (!DATA) $("head").textContent = "讀不到資料，請稍後重新整理"; return; }
+  render();
+  const [c,r] = await loadChinaFiles(["china.json","readiness.json"]), A = analyzeChina(c,r,DATA);
+  if (A){ $("cn-b").className = "bulb "+A.w; $("cn-s").textContent = `${LBL[A.w]}：${A.head}`; }
 }
-load();
-setInterval(load, 10*60*1000);
-document.addEventListener("visibilitychange",()=>{ if(!document.hidden) load(); });
+autoRefresh(load, render);
 </script>
-
 </body>
 </html>

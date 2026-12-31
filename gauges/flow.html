@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>傳導分析｜市場五儀表</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>傳導分析</h1>
+    <nav><a href="./">← 市場五儀表</a><a href="notes.html">總經傳導筆記</a></nav>
+  </header>
+
+  <section class="verdict" aria-label="判斷">
+    <div><h2 id="head" class="hl">讀取資料中…</h2><p class="by" id="by"></p></div>
+    <dl class="pts" id="pts"></dl>
+  </section>
+
+  <section class="sect">
+    <h2>傳導地圖</h2>
+    <p class="lead">方塊裡是近一個月的方向。點任何一條線，下面會說明這條傳導今天有沒有發生。</p>
+    <div class="panel">
+      <div class="legend"><span><i class="lg g"></i>應驗</span><span><i class="lg y"></i>例外</span><span><i class="lg n"></i>不明顯</span></div>
+      <div class="map-wrap"><svg id="map" viewBox="0 0 810 400" role="img" aria-label="總經傳導地圖"></svg></div>
+      <div class="map-detail" id="map-detail"></div>
+    </div>
+  </section>
+
+  <section class="sect">
+    <h2>逐條對照</h2>
+    <p class="lead">「例外」不代表規則錯了，而是有更強的力量蓋過它，通常最值得研究，所以排在最前面。</p>
+    <ul class="rules" id="rules"></ul>
+  </section>
+
+  <section class="sect">
+    <h2>利率細看</h2>
+    <p class="lead">這三個數字不亮燈，用來解釋上面的傳導。</p>
+    <div class="three">
+      <article class="panel" id="rc-y2"></article><article class="panel" id="rc-curve"></article><article class="panel" id="rc-real10"></article>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p><b>怎麼算應驗：</b>用近一個月的變化比對筆記裡的規則。變化太小（美元 0.5%、黃金 1%、原油 3%、利率 10bp 以內）就算不明顯。</p>
+    <p><b>資料來源：</b>Yahoo Finance、FRED。本頁只是觀察框架，不構成任何投資建議。</p>
+  </footer>
+</div>
+
+<script src="ui.js"></script>
+<script src="gauges.js"></script>
+<script>
+const NODES = {
+  oil:  {x:90,  y:100, n:"原油",         id:"oil",  u:"%"},
+  infl: {x:300, y:100, n:"通膨預期",     id:null,   u:"bp"},
+  y2:   {x:510, y:100, n:"Fed／短端 2Y", id:"y2",   u:"bp"},
+  dxy:  {x:720, y:100, n:"美元 DXY",     id:"dxy",  u:"%"},
+  y10:  {x:300, y:230, n:"長端 10Y",     id:"y10",  u:"bp"},
+  risk: {x:510, y:230, n:"風險情緒 VIX", id:"vix",  u:"%"},
+  real: {x:300, y:360, n:"實質利率",     id:"real10", u:"bp"},
+  gold: {x:720, y:360, n:"黃金",         id:"gold", u:"%"},
+};
+// d：SVG 路徑；lx/ly/la：標籤位置與對齊
+const EDGES = [
+  {f:"oil", to:"infl", lb:"推升物價",  rule:"e-oil-infl",   note:"oil-cpi",   d:"M150 100L236 100", lx:195, ly:92, la:"middle"},
+  {f:"infl",to:"y2",   lb:"Fed 偏鷹",  rule:"e-infl-y2",    note:"oil-y2",    d:"M360 100L446 100", lx:405, ly:92, la:"middle"},
+  {f:"y2",  to:"dxy",  lb:"利差擴大",  rule:"r-y2-dxy",    note:"y2-dxy",    d:"M570 100L656 100", lx:615, ly:92, la:"middle"},
+  {f:"infl",to:"y10",  lb:"期限溢酬",  rule:"r-term",      note:"oil-y10",   d:"M300 123L300 203", lx:308, ly:168, la:"start"},
+  {f:"y10", to:"real", lb:"扣掉通膨預期", rule:"r-real",   note:"real-rate", d:"M300 253L300 333", lx:308, ly:298, la:"start"},
+  {f:"real",to:"gold", lb:"機會成本",  rule:"r-real-gold", note:"real-gold", d:"M360 360L656 360", lx:508, ly:352, la:"middle"},
+  {f:"dxy", to:"gold", lb:"計價壓制",  rule:"r-dxy-gold",  note:"dxy-gold",  d:"M720 123L720 333", lx:728, ly:232, la:"start"},
+  {f:"dxy", to:"oil",  lb:"計價壓制（供給型例外）", rule:"r-dxy-oil", note:"dxy-oil", d:"M720 77C720 18 90 18 90 73", lx:405, ly:30, la:"middle"},
+  {f:"risk",to:"dxy",  lb:"回收美元",  rule:"e-risk-dxy",      note:"risk-dxy",  d:"M560 207L690 124", lx:640, ly:176, la:"start"},
+  {f:"risk",to:"gold", lb:"避險買盤",  rule:"e-risk-gold",      note:"risk-gold", d:"M560 253L690 336", lx:640, ly:290, la:"start"},
+];
+const ST = {hit:["應驗","g"], exc:["例外","y"], none:["不明顯",""], na:["累積中",""]};
+let selEdge = null, ruleRes = {};
+
+function nodeChg(k){
+  const nd=NODES[k];
+  if (k==="infl"){ if(!known("y10","real10")) return null; return DATA.series.y10.chg_1m-DATA.series.real10.chg_1m; }
+  return DATA.series[nd.id]?.chg_1m ?? null;
+}
+function arrow(k){
+  const v=nodeChg(k); if(!has(v)) return "·";
+  const th = NODES[k].u==="bp"? TH.bp : (k==="oil"?TH.oil: k==="gold"?TH.gold: k==="risk"?10:TH.pct);
+  return v>th?"↑": v<-th?"↓":"→";
+}
+function drawMap(){
+  const W=120,H=46;
+  let s = `<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>`;
+  EDGES.forEach((e,i)=>{
+    const st=ruleRes[e.rule]?.s||"na", col= st==="hit"?"var(--g)": st==="exc"?"var(--y)":"var(--muted)";
+    s += `<g class="edge${i===selEdge?" sel":""}" data-i="${i}" tabindex="0" role="button" aria-label="${NODES[e.f].n} 到 ${NODES[e.to].n}：${e.lb}">
+      <path d="${e.d}" fill="none" stroke="transparent" stroke-width="16"/>
+      <path d="${e.d}" fill="none" stroke="${col}" stroke-width="${i===selEdge?3:1.8}" ${st==="none"||st==="na"?'stroke-dasharray="5 4"':''} marker-end="url(#ah)"/>
+      <text x="${e.lx}" y="${e.ly}" text-anchor="${e.la}" class="elb">${e.lb}</text></g>`;
+  });
+  Object.entries(NODES).forEach(([k,n])=>{
+    const v=nodeChg(k), a=arrow(k);
+    s += `<g class="node"><rect x="${n.x-W/2}" y="${n.y-H/2}" width="${W}" height="${H}" rx="8" fill="var(--panel)" stroke="var(--line)"/>
+      <text x="${n.x}" y="${n.y-4}" text-anchor="middle" class="nlb">${n.n}</text>
+      <text x="${n.x}" y="${n.y+14}" text-anchor="middle" class="nv ${a==="↑"?"up":a==="↓"?"dn":""}">${a} ${has(v)? chgText(v,n.u):"—"}</text></g>`;
+  });
+  const svg=document.getElementById("map");
+  svg.innerHTML=s;
+  svg.querySelectorAll(".edge").forEach(g=>{
+    const pick=()=>{ selEdge=+g.dataset.i; drawMap(); };
+    g.addEventListener("click",pick);
+    g.addEventListener("keydown",ev=>{ if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();pick();} });
+  });
+  const e=EDGES[selEdge], r=ruleRes[e.rule]||NA, [lab,cls]=ST[r.s];
+  document.getElementById("map-detail").innerHTML = `
+    <div class="q"><h3>${NODES[e.f].n} → ${NODES[e.to].n}</h3><span class="pill ${cls}">${lab}</span></div>
+    <p class="say">${r.t}</p>
+    <a href="notes.html#${e.note}">看完整筆記 →</a>`;
+}
+
+const RATE = {
+  y2:["Fed 會往哪走？","2 年期殖利率","反映市場押注 Fed 接下來一兩年的利率。往上走，美元的利差吸引力提高。","short-long","短端與長端的差別"],
+  curve:["景氣走到哪個階段？","10Y−2Y 利差","","curve","殖利率曲線的四個階段"],
+  real10:["黃金的對手變強了嗎？","10 年期 TIPS 實質利率","扣掉通膨預期後的真實回報。往上，抱黃金就越不划算；往下，黃金容易走強。","real-rate","實質利率的兩種劇本"]
+};
+function render(){
+  if (!DATA) return;
+  const F = analyzeFlow(); ruleRes = F.R;
+  $("head").textContent = F.head; $("by").innerHTML = `Claude 的判斷，隨數據自動更新。${asOf()}`;
+  putPoints($("pts"), F.pts);
+  const ord = {exc:0,hit:1,none:2,na:3};
+  $("rules").innerHTML = RULES.slice().sort((a,b)=>ord[F.R[a.id].s]-ord[F.R[b.id].s]).map(r => { const x = F.R[r.id], [lab,cls] = ST[x.s];
+    return `<li class="rl"><span class="pill ${cls}">${lab}</span><div><b>${r.title}</b><p>${x.t} <a href="notes.html#${r.note}">筆記</a></p></div></li>`; }).join("");
+  Object.entries(RATE).forEach(([id,[q,name,say,note,nt]]) => { const s = DATA.series[id], el = $("rc-"+id), cs = curveStage();
+    if (!s){ el.innerHTML = `<h3>${q}</h3><p class="meta">${name}，資料累積中。</p>`; return; }
+    const f = v => (id==="curve"&&v>0?"+":"")+fmt(v,2)+"%";
+    el.innerHTML = `<h3>${q}</h3><div class="ba"><div><small>一個月前</small><span class="was num">${f(s.val-s.chg_1m/100)}</span></div><span class="arr">→</span><div><small>${name}</small><span class="now num">${f(s.val)}</span></div></div>
+      <div class="chart"></div>${id==="curve"?`<p class="stage"><b>${cs.k}</b><span>${cs.t}</span></p>`:`<p class="say">${say}</p>`}
+      <p class="meta"><a href="notes.html#${note}">${nt}</a>　${s.date}　${s.source||""}</p>`;
+    line(el.querySelector(".chart"), s.spark, s.spark.map(f), name+"近三個月走勢"); });
+  if (selEdge===null) selEdge = Math.max(0, EDGES.findIndex(e => F.R[e.rule].s==="exc"), 0) || Math.max(0, EDGES.findIndex(e => F.R[e.rule].s==="hit"));
+  drawMap();
+}
+async function load(){ if (await loadGauges()) render(); else if (!DATA) $("head").textContent = "讀不到資料，請稍後重新整理"; }
+autoRefresh(load, render);
+</script>
+</body>
+</html>
