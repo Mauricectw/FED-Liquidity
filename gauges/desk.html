@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>投資總判斷</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>
+.stance{display:inline-block;min-width:3.6em;text-align:center;border-radius:6px;padding:2px 10px;font-weight:700;font-size:14px;border:1px solid var(--line);background:var(--inset);white-space:nowrap}
+.stance.up{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+.stance.dn{background:none;border:1.5px dashed var(--ink)}
+.watch td{vertical-align:top}
+.map2{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:24px;align-items:center}
+.map2 svg{display:block;width:100%;height:auto}
+.map2 text{font-family:var(--sans);font-size:12.5px;fill:var(--muted)}.map2 text.k{fill:var(--ink);font-weight:700}
+.rows{list-style:none;margin:0;padding:0}
+.rows li{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:4px 12px;padding:10px 0;border-top:1px solid var(--line)}
+.rows li:first-child{border-top:0;padding-top:0}
+.rows .pill{justify-self:start;align-self:start}
+.rows b{display:block;line-height:1.5}.rows span.v{display:block;font-size:14px}.rows small{display:block;font-size:12.5px;color:var(--muted)}
+.rows .off{opacity:.65}
+.gh{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.rv{font-size:12.5px;font-weight:700;border-radius:999px;padding:2px 11px;border:1px solid var(--line);color:var(--muted);justify-self:start;align-self:start;white-space:nowrap}
+.rv.g{background:var(--ink);color:var(--panel);border-color:var(--ink)}.rv.y{border:1.5px solid var(--ink);color:var(--ink)}
+@media (max-width:760px){.map2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>投資總判斷</h1>
+    <nav><a href="./">← 市場五儀表</a><a href="flow.html">傳導分析</a><a href="china.html">中國撤離美元警示</a><a href="notes.html">總經傳導筆記</a></nav>
+  </header>
+
+  <section class="verdict" aria-label="判斷">
+    <div><h2 id="head" class="hl">讀取資料中…</h2><p class="by" id="by"></p></div>
+    <div class="five" id="five"></div>
+    <dl class="pts" id="pts"></dl>
+  </section>
+
+  <section class="sect">
+    <h2>各類資產怎麼擺</h2>
+    <p class="lead">立場是和你平常的配置相比，不是買賣指令。</p>
+    <div class="panel"><div class="tbl" style="margin:0"><table class="watch" id="pos"></table></div></div>
+  </section>
+
+  <section class="sect" id="fight-s">
+    <h2>訊號互相打架時，我怎麼裁決</h2>
+    <p class="lead">同一天的幾個儀表板會給出相反的訊號，這裡說明採用哪一邊。</p>
+    <div class="panel"><div class="tbl" style="margin:0"><table class="watch" id="fight"></table></div></div>
+  </section>
+
+  <section class="sect">
+    <h2>市場走到哪個象限</h2>
+    <div class="panel map2"><div id="quad"></div><div id="quad-t"></div></div>
+  </section>
+
+  <section class="sect">
+    <h2>判斷的依據</h2>
+    <p class="lead">四個儀表板加上五儀表共 34 個燈，重複的合併後剩 30 個指標，每個只計分一次。</p>
+    <div class="clues" id="themes"></div>
+  </section>
+
+  <footer class="foot">
+    <p><b>判斷怎麼來：</b>五個面向各自平均出一盞燈（綠 +1、黃 0、紅 −1），加總小於 0 偏守、−3 以下防守、大於 0 偏多、+3 以上進攻。加總為 0 但象限落在左下角時，也算偏守。文字由 Claude 寫好的規則產生，會跟著數據自動更換。</p>
+    <p><b>更新方式：</b>標「自動」的指標隨報價和官方數據更新。標「人工」的是 2026/12/31 的燈號，附來源的是查到的報導數字，其餘只有燈號；每一項都有期限，過期會變灰並停止計分。</p>
+    <p><b>門檻：</b>和五儀表相同的指標直接沿用五儀表的燈，只有原油例外：五儀表看成本，這裡看需求。其他門檻寫在 desk.js，都是自訂的經驗值，不是公認標準。</p>
+    <p>本頁只是市場觀察框架，不構成任何投資建議。</p>
+  </footer>
+</div>
+
+<script src="ui.js"></script>
+<script src="gauges.js"></script>
+<script src="china.js"></script>
+<script src="desk.js"></script>
+<script>
+let RAW = null;
+const CLS = {"加碼":"up","續抱":"up","減碼":"dn","出清":"dn","中性":""};
+const srcOf = x => x.auto ? `自動，${x.d||""}` : x.old ? `人工燈號已過期（${x.d}），不計分` : x.d ? `人工，${x.d}${x.src?`，<a href="${x.url}" rel="noopener">${x.src}</a>`:"，取自當日燈號圖"}` : "沒有資料";
+const row = (name, x, rev) => `<li class="${x.c?"":"off"}">${rev?`<span class="rv ${x.c||""}">${REV[x.c]||"—"}</span>`:`<span class="pill ${x.c||""}">${LBL[x.c]||"未計入"}</span>`}<div><b>${name}</b>${x.v?`<span class="v">${x.v}</span>`:""}<small>${srcOf(x)}${x.skip?"。列出但不計入：全球轉弱時資金常躲進美元，不一定會讓美元反轉":""}</small></div></li>`;
+
+function quad(Q){
+  const el = $("quad"), W = 420, H = 380, L = 34, T = 14, w = 372, h = 330, X = v => L+(v+100)/200*w, Y = v => T+(100-v)/200*h;
+  if (!Q){ el.innerHTML = ""; $("quad-t").innerHTML = "<p>沒有象限資料。</p>"; return; }
+  const e = Q.pts[Q.pts.length-1], a = Q.pts[0];
+  const lab = (x,y,t,an) => `<text x="${x}" y="${y}" text-anchor="${an}">${t}</text>`;
+  const cx = e.g>=0?0:-100, cy = e.r>=0?100:0;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="景氣 ${fmt(e.g,1)} 分，風險偏好 ${fmt(e.r,1)} 分">
+    <rect x="${L}" y="${T}" width="${w}" height="${h}" fill="var(--inset)" stroke="var(--line)"/>
+    <rect x="${X(cx)}" y="${Y(cy)}" width="${w/2}" height="${h/2}" fill="var(--spark-fill)"/>
+    <path d="M${X(0)} ${T}V${T+h}M${L} ${Y(0)}H${L+w}" stroke="var(--muted)" stroke-width="1"/>
+    ${lab(L+10,T+20,"景氣弱、仍敢冒險","start")}${lab(L+w-10,T+20,"景氣好、敢冒險","end")}${lab(L+10,T+h-10,"景氣弱、轉避險","start")}${lab(L+w-10,T+h-10,"景氣好、但避險","end")}
+    <text x="${L+w/2}" y="${H-10}" text-anchor="middle">景氣 →</text><text transform="translate(18 ${T+h/2}) rotate(-90)" text-anchor="middle">風險偏好 →</text>
+    <polyline points="${Q.pts.map(p=>X(p.g)+","+Y(p.r)).join(" ")}" fill="none" stroke="var(--accent)" stroke-width="2"/>
+    ${Q.pts.slice(0,-1).map(p=>`<circle cx="${X(p.g)}" cy="${Y(p.r)}" r="4" fill="var(--panel)" stroke="var(--accent)" stroke-width="2"/>`).join("")}
+    <circle cx="${X(e.g)}" cy="${Y(e.r)}" r="8" fill="var(--accent)" stroke="var(--panel)" stroke-width="2"/>
+    <text class="k" x="${X(e.g)+(e.g>40?-14:14)}" y="${Y(e.r)+22}" text-anchor="${e.g>40?"end":"start"}">${+e.d.slice(5,7)}/${+e.d.slice(8)}　${fmt(e.g,1)}，${fmt(e.r,1)}</text></svg>`;
+  const dg = e.g-a.g, dr = e.r-a.r, mv = (v,a,b) => `${v>=0?a:b} ${fmt(Math.abs(v),1)} 分`;
+  $("quad-t").innerHTML = `<h3>現在在「${corner4(e)}」${Q.old?"（已過期）":""}</h3><p>和 ${+a.d.slice(5,7)}/${+a.d.slice(8)} 相比，景氣${mv(dg,"增加","減少")}，風險偏好${mv(dr,"增加","減少")}，${dg<0&&dr<0?"兩個方向都在變差。":dg>0&&dr>0?"兩個方向都在好轉。":"一好一壞，方向還沒確定。"}</p>
+    <p>${e.g<0&&e.r<0?"左下角通常先守：現金和短債優先，等風險偏好回到 0 以上，再考慮加股票。":e.g<0?"左上角代表股市走在景氣前面，漲勢要靠數據跟上才站得住。":e.r<0?"右下角代表景氣還好但市場在害怕，常是分批進場的地方。":"右上角通常最適合持有股票。"}</p>
+    <p class="meta">分數從 −100 到 +100，取自 ${e.d} 收盤的象限圖，還不能自動更新。${Q.old?"已超過期限，沒有計入判斷。":""}</p>`;
+}
+function render(){
+  if (!DATA || !RAW) return;
+  const A = analyzeDesk(...RAW), I = A.I;
+  $("head").textContent = A.head;
+  $("by").innerHTML = `Claude 的判斷，隨數據自動更新。${A.conf?`把握程度：${A.conf}。`:""}${asOf()}`;
+  $("five").innerHTML = THEMES.map(t => { const c = A.T[t.id].c||""; return `<div class="lamp"><span class="bulb ${c}"></span><b>${t.name}</b><span>${LBL[c]||"資料不足"}</span></div>`; }).join("");
+  putPoints($("pts"), A.pts);
+  $("pos").innerHTML = "<tr><th>資產</th><th>立場</th><th>理由</th><th>什麼情況改變</th></tr>"+A.pos.map(p => `<tr><td><b>${p.n}</b></td><td data-l="立場"><span class="stance ${CLS[p.s]}">${p.s}</span></td><td data-l="理由">${p.why}</td><td data-l="改變">${p.flip}</td></tr>`).join("");
+  $("fight-s").hidden = !A.fights.length;
+  $("fight").innerHTML = "<tr><th>一邊說</th><th>另一邊說</th><th>我的裁決</th></tr>"+A.fights.map(f => `<tr><td data-l="一邊">${f.a}</td><td data-l="另一邊">${f.b}</td><td data-l="裁決"><b>${f.j}</b></td></tr>`).join("");
+  quad(A.Q);
+  const block = t => { const c = A.T[t.id].c;
+    const body = t.id==="dollar"
+      ? `<ul class="rows">${row(TITLE.dxy,I.dxy)}</ul><h4 style="margin:0">反轉條件：${A.lit} 項已亮、${A.near} 項接近</h4><p class="meta">計入 ${A.nRev} 項，亮 4 項以上才算見頂。</p><ul class="rows">${A.rev.map(r => row(r.n,r,true)).join("")}</ul>`
+      : t.id==="ai" ? [["已經發生的需求",AI_DEMAND],["先行訊號",[...AI_LEAD]],["估值",["pe"]]].map(([h,ks]) => `<h4 style="margin:0">${h}</h4><ul class="rows">${ks.map(k=>row(TITLE[k],I[k])).join("")}</ul>`).join("")
+      : `<ul class="rows">${t.ids.map(k => row(TITLE[k],I[k])).join("")}</ul>`;
+    return `<article class="panel"><div class="gh"><h3>${t.name}：${t.q}</h3><span class="pill ${c||""}">${LBL[c]||"資料不足"}</span></div>${body}</article>`; };
+  const by = id => block(THEMES.find(t => t.id===id));
+  $("themes").innerHTML = `<div class="grp">${by("growth")}${by("credit")}${by("dollar")}</div><div class="grp">${by("rates")}${by("ai")}</div>`;
+}
+async function load(){
+  if (!await loadGauges()){ if (!DATA) $("head").textContent = "讀不到資料，請稍後重新整理"; return; }
+  const [D,m,W,c,r] = await loadChinaFiles(["desk.json","macro.json","../data.json","china.json","readiness.json"]);
+  RAW = [D, m?.series, W, analyzeChina(c,r,DATA)];
+  render();
+}
+autoRefresh(load, render);
+</script>
+</body>
+</html>
