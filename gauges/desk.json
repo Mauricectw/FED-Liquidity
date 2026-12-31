@@ -7,22 +7,18 @@
  "items": {
   "copper":  {"c": "y", "d": "2026-12-31", "ttl": 7},
   "crack":   {"c": "r", "d": "2026-12-31", "ttl": 7},
-  "global":  {"c": "r", "d": "2026-12-31", "ttl": 45},
   "infl5y":  {"c": "y", "d": "2026-12-31", "ttl": 7},
   "ig":      {"c": "g", "d": "2026-12-31", "ttl": 7},
   "ccc":     {"c": "y", "d": "2026-12-31", "ttl": 7},
   "jpy":     {"c": "y", "d": "2026-12-31", "ttl": 14, "v": "美元兌日圓約 162，離今年高點 163.9 不遠；日本今年已花約 27 兆日圓干預", "src": "Prime Terminal", "url": "https://prime-terminal.com/news/2026/12/yen-intervention-tokyo-cpi-december-2026"},
   "othercb": {"c": "y", "d": "2026-12-31", "ttl": 45, "v": "日本央行 12/18 升息到 1.5%", "src": "Prime Terminal", "url": "https://prime-terminal.com/news/2026/12/yen-intervention-tokyo-cpi-december-2026"},
   "cot":     {"c": "y", "d": "2026-12-31", "ttl": 14},
-  "eps":     {"c": "y", "d": "2026-12-31", "ttl": 45},
-  "pe":      {"c": "g", "d": "2026-12-31", "ttl": 45, "v": "S&P 500 整體預估本益比 16.6 倍，低於五年平均 19.7 倍（12/11）", "src": "FactSet", "url": "https://www.factset.com/earningsinsight"},
+  "eps": {"c": "g", "d": "2026-12-11", "ttl": 45, "v": "科技類股 2027 年獲利預估成長 43%，一個月前是 42%，還在上修", "src": "FactSet，Motley Fool 轉述", "url": "https://www.fool.com/investing/2026/12/17/this-is-the-biggest-lesson-for-investors-after-a-month-of-tech-stock-volatility/", "rule": "科技類股次年獲利預估，和一個月前相比：上修 g；變動不到 0.5 個百分點 y；下修 r"},
+  "pe": {"c": "g", "d": "2026-12-11", "ttl": 45, "v": "科技類股預估本益比 15.1 倍，比十年平均低約 35%", "src": "FactSet，Motley Fool 轉述", "url": "https://www.fool.com/investing/2026/12/17/this-is-the-biggest-lesson-for-investors-after-a-month-of-tech-stock-volatility/", "rule": "科技類股預估本益比，和十年平均相比：低於 g；高出 0–20% y；高出 20% 以上 r"},
   "sox":     {"c": "y", "d": "2026-12-31", "ttl": 7},
-  "capex":   {"c": "y", "d": "2026-12-31", "ttl": 100, "v": "Alphabet、Amazon、Microsoft 近一年把約 80% 的營運現金流拿去投資，2023 年是 42%", "src": "MTN Consulting", "url": "https://mtnconsulting.substack.com/p/capex-takes-80-of-the-big-three-hyperscalers"},
-  "aicredit":{"c": "r", "d": "2026-12-31", "ttl": 14, "v": "Oracle 違約保險約 355bp（12/23），7 月是 203bp，12 月曾破 420bp", "src": "AI Bubble Monitor", "url": "https://aibubblemonitor.com/analysis/oracle-cds-spread-record-2026-default-risk"},
-  "ddr5":    {"c": "y", "d": "2026-12-31", "ttl": 14, "v": "現貨 50.8 美元，兩個月跌 17%，已略低於 11 月合約價 51 美元", "src": "Seoul Economic Daily", "url": "https://en.sedaily.com/business/2026/12/22/ddr5-spot-prices-slide-17-percent-in-two-months-falling"},
+  "ddr5": {"c": "y", "d": "2026-12-22", "ttl": 21, "v": "16Gb 現貨 50.8 美元，略低於 11 月合約價 51 美元；兩個月跌 17%", "src": "Seoul Economic Daily", "url": "https://en.sedaily.com/business/2026/12/22/ddr5-spot-prices-slide-17-percent-in-two-months-falling", "rule": "16Gb 現貨對最近的合約價：高於合約且一個月沒跌 g；低於合約 10% 以上 r；其他 y"},
   "tsmc":    {"c": "g", "d": "2026-12-31", "ttl": 45},
-  "korea":   {"c": "g", "d": "2026-12-31", "ttl": 45, "v": "12 月前 20 天半導體出口年增 237%", "src": "N Globe（韓國關稅廳）", "url": "https://nglobenews.com/en/article/south-korea-chip-exports-record-39-billion-december-1-20-2026-12-21"},
-  "orders":  {"c": "g", "d": "2026-12-31", "ttl": 45, "v": "11 月電子產品訂單年增 104.9%", "src": "鉅聞天下（經濟部）", "url": "https://www.bigmedia.com.tw/article/1797926724253"},
-  "h100":    {"c": "y", "was": "g", "d": "2026-12-31", "ttl": 14, "v": "兩個指數打架：Ornn 一個月跌 14%，Silicon Data 四週漲 3.6%（12/18）", "src": "Barrack AI", "url": "https://blog.barrack.ai/gpu-rental-price-indexes-ornn-silicon-data-december-2026/"}
+  "korea": {"c": "g", "d": "2026-12-20", "ttl": 45, "v": "12 月前 20 天半導體出口 393 億美元，年增 237.3%", "src": "Money Today（韓國關稅廳）", "url": "https://www.mt.co.kr/economy/2026/12/21/2026122108302544830", "rule": "韓國關稅廳半導體出口年增率：超過 20% g；0–20% y；負成長 r"},
+  "orders":  {"c": "g", "d": "2026-12-31", "ttl": 45, "v": "11 月電子產品訂單年增 104.9%", "src": "鉅聞天下（經濟部）", "url": "https://www.bigmedia.com.tw/article/1797926724253"}
  }
 }
