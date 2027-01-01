@@ -58,6 +58,7 @@
 </div>
 
 <script src="ui.js"></script>
+<script src="ask.js"></script>
 <script src="gauges.js"></script>
 <script src="china.js"></script>
 <script>
@@ -107,6 +108,8 @@ async function load(){
   const [c,r] = await loadChinaFiles(["china.json","readiness.json"]), A = analyzeChina(c,r,DATA);
   if (A){ $("cn-b").className = "bulb "+A.w; $("cn-s").textContent = `${LBL[A.w]}：${A.head}`; }
 }
+askClaude({chips:["現在該怎麼看？","哪個指標最值得擔心？","如果美元繼續漲，會先影響什麼？"],
+  extra: () => ["五個指標："+DEF.map(d => d.id).concat("spx").filter(id => DATA.series[id]).map(id => { const s = DATA.series[id], r = analyzeGauges().res[id]; return `${NAME[id]} ${val(id,s.val)}，一個月 ${chgText(s.chg_1m,id==="y10"?"bp":"%")}${r?`，${LBL[r.c]}`:""}`; }).join("；")]});
 autoRefresh(load, render);
 </script>
 </body>

@@ -70,6 +70,7 @@
 </div>
 
 <script src="ui.js"></script>
+<script src="ask.js"></script>
 <script src="china.js"></script>
 <script>
 let A = null;
@@ -159,6 +160,8 @@ async function load(){
   const n = analyzeChina(c,r,d);
   if (n){ A = n; render(); } else if (!A) $("head").textContent = "讀不到資料，請稍後重新整理";
 }
+askClaude({chips:["現在該怎麼看？","離紅燈還有多遠？","除了備戰，還有什麼可能的解釋？"],
+  extra: t => [...document.querySelectorAll(".clues .clue")].map(t)});
 autoRefresh(load, render);
 </script>
 </body>

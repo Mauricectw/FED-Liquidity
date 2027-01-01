@@ -72,6 +72,7 @@
 </div>
 
 <script src="ui.js"></script>
+<script src="ask.js"></script>
 <script src="gauges.js"></script>
 <script src="china.js"></script>
 <script src="desk.js"></script>
@@ -128,6 +129,9 @@ async function load(){
   RAW = [D, m?.series, W, analyzeChina(c,r,DATA), G];
   render();
 }
+askClaude({chips:["現在該怎麼看？","台股部位現在該怎麼調整？","這個判斷最可能錯在哪裡？"],
+  extra: t => ["資產立場："+[...document.querySelectorAll("#pos tr")].slice(1).map(r => `${t(r.cells[0])}＝${t(r.cells[1])}`).join("；"),
+    ...[...document.querySelectorAll("#themes .panel")].map(p => `${t(p.querySelector(".gh"))}｜${[...p.querySelectorAll("li")].map(t).join("；")}`)]});
 autoRefresh(load, render);
 </script>
 </body>
