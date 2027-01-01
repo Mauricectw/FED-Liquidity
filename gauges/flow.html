@@ -51,6 +51,7 @@
 </div>
 
 <script src="ui.js"></script>
+<script src="ask.js"></script>
 <script src="gauges.js"></script>
 <script>
 const NODES = {
@@ -143,6 +144,8 @@ function render(){
   drawMap();
 }
 async function load(){ if (await loadGauges()) render(); else if (!DATA) $("head").textContent = "讀不到資料，請稍後重新整理"; }
+askClaude({chips:["現在該怎麼看？","哪一條傳導最值得研究？","用簡單的例子說明給小孩聽"],
+  extra: t => [...document.querySelectorAll("#rules li")].map(t)});
 autoRefresh(load, render);
 </script>
 </body>
